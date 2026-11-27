@@ -105,8 +105,13 @@
   const MONO = root.dataset.theme !== "color";
   // the colour version uses the blue recolouring of the steel (assets/img/texture-blue.jpg)
   const TEXTURE = MONO ? "assets/img/texture.jpg" : "assets/img/texture-blue.jpg";
+  // The main pattern alone can wear another recolouring, set by <html data-palette> in index.html:
+  // "riso" = pink, blue, black and white (assets/img/texture-riso.jpg, made by tools/make_riso_texture.py),
+  // "blue" = the steel above. The menu hover and the rest of the site keep TEXTURE.
+  const PALETTES = { riso: "assets/img/texture-riso.jpg", blue: "assets/img/texture-blue.jpg" };
+  const MAIN_TEXTURE = MONO ? TEXTURE : (PALETTES[root.dataset.palette] || TEXTURE);
   const RIM = MONO ? .28 : 0;          // dark edge just outside each cut (0 = clean white cuts, as in the mockup)
-  const rd = new TurningPattern(canvas, { texture: TEXTURE, texturePx: 760 });
+  const rd = new TurningPattern(canvas, { texture: MAIN_TEXTURE, texturePx: 760 });
   if (!rd.ok) root.classList.add("no-webgl");
 
   // The layer behind is a pre-rendered, seamless tile (assets/img/pattern-tile.png)

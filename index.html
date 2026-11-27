@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="color">
+<html lang="en" data-theme="color" data-palette="riso">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -22,14 +22,18 @@
   <link rel="stylesheet" href="css/style.css?v=20261125h">
   <!-- the layout from admin/layout.html ("Save to site"); delete the file to go back to style.css alone -->
   <link rel="stylesheet" href="css/layout.css?v=20261125d">
-  <link rel="preload" href="assets/img/texture-blue.jpg" as="image">
+  <link rel="preload" href="assets/img/texture-riso.jpg" as="image">
   <script>if (/[?&]grid\b/.test(location.search)) document.documentElement.classList.add("show-grid");</script>
 
   <script>
     document.documentElement.classList.add("js");
     // ?theme=color shows the coloured version, ?theme=mono the black-and-white one
     (function () { var t = new URLSearchParams(location.search).get("theme");
-      if (t === "color" || t === "mono") document.documentElement.dataset.theme = t; })();
+      if (t === "color" || t === "mono") document.documentElement.dataset.theme = t;
+      // the steel behind the main pattern: data-palette="riso" (pink, blue, black, white) or "blue" (the earlier one).
+      // Roll back by setting data-palette="blue" above; compare without editing: ?palette=blue or ?palette=riso
+      var p = new URLSearchParams(location.search).get("palette");
+      if (p === "riso" || p === "blue") document.documentElement.dataset.palette = p; })();
   </script>
 </head>
 <body>
@@ -82,12 +86,12 @@
   </svg>
 
   <noscript>
-    <style>.stage{background:url(assets/img/texture-blue.jpg) center/cover}</style>
+    <style>.stage{background:url(assets/img/texture-riso.jpg) center/cover}</style>
   </noscript>
 
   <script src="js/content.js?v=20261126a"></script>
   <script src="js/rd.js?v=20261125f"></script>
   <script src="js/tiles.js?v=20261125d"></script>
-  <script src="js/main.js?v=20261127a"></script>
+  <script src="js/main.js?v=20261127b"></script>
 </body>
 </html>
