@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Turning Point — Pattern maker</title>
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@1,700&family=Roboto:wght@400;500;700&display=swap">
+<!--
+  Pattern maker — not linked from the site. The main page's grid of squares and its
+  reaction–diffusion pattern, on their own, to export as PNGs for print and promotion.
+  It uses the site's own engine (js/rd.js) and square-cutting (js/tiles.js), so the
+  pattern is the one on the landing page. Open it through a web server (the live site,
+  /admin/patterns.html, or a local one): browsers refuse the textures from file://.
+  The settings live in the address (#…), so a bookmark brings a composition back.
+-->
+<style>
+  :root {
+    --ink: #1f1c19; --grey: #5d5853; --soft: #8d857d; --line: rgba(31,28,25,.14);
+    --bg: #eceae6; --panel: #fff; --blue: #2f6fb3;
+    --ui: Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; font: 13px/1.35 var(--ui); color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; }
+  button, input, select { font: inherit; color: inherit; }
+
+  aside { width: 300px; flex: none; height: 100%; overflow: auto; background: var(--panel); border-right: 1px solid var(--line); padding: 18px 18px 30px; }
+  h1 { font: italic 700 20px/1.1 "Noto Serif", Georgia, serif; margin: 0 0 4px; }
+  .lede { color: var(--grey); margin: 0 0 14px; }
+  h2 { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); margin: 20px 0 8px; }
+  .row { display: flex; align-items: center; gap: 8px; margin: 7px 0; }
+  .row > label:first-child { width: 96px; flex: none; color: var(--grey); }
+  .row input[type=range] { flex: 1; min-width: 0; }
+  .row input[type=number] { width: 64px; }
+  .row select { flex: 1; min-width: 0; }
+  .row output { width: 36px; text-align: right; font-variant-numeric: tabular-nums; color: var(--grey); }
+  .seg { display: flex; flex: 1; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+  .seg button { flex: 1; border: 0; background: #fff; padding: 5px 4px; cursor: pointer; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button.on { background: var(--ink); color: #fff; }
+  .btn { border: 1px solid var(--line); background: #fff; border-radius: 4px; padding: 7px 10px; cursor: pointer; }
+  .btn:hover { border-color: var(--ink); }
+  .btn.main { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .btn.main:hover { background: #000; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btns { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+  .btns .btn { flex: 1; }
+  .note { color: var(--soft); font-size: 12px; margin: 4px 0; }
+  #status { color: var(--grey); min-height: 1.4em; }
+  .bar { height: 3px; background: var(--line); border-radius: 2px; overflow: hidden; margin: 6px 0 2px; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--blue); transition: width .2s; }
+
+  main { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 28px; overflow: hidden; }
+  #wrap { position: relative; box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 8px 30px rgba(0,0,0,.08); }
+  #wrap.white { background: #fff; }
+  #wrap.none { background: repeating-conic-gradient(#e4e2de 0 25%, #f6f5f2 0 50%) 0 0 / 16px 16px; }
+  #wrap canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+  #over { cursor: pointer; }
+  #nogl { display: none; max-width: 420px; color: var(--grey); }
+  body.no-webgl #nogl { display: block; }
+  body.no-webgl #wrap { display: none; }
+</style>
+</head>
+<body>
+<aside>
+  <h1>Pattern maker</h1>
+  <p class="lede">The landing page's grid and pattern, on their own. Click a block to export it alone.</p>
+
+  <h2>Grid</h2>
+  <div class="row"><label for="cols">Columns</label><input id="cols" type="number" min="1" max="40" step="1"><label for="rows" style="width:auto;color:var(--grey)">Rows</label><input id="rows" type="number" min="1" max="40" step="1"></div>
+  <div class="row"><label>Blocks</label><select id="blocks">
+    <option value="mixed">Mixed shapes</option><option value="squares">Single squares</option><option value="rows">One per row</option><option value="one">One block</option>
+  </select></div>
+  <div class="row"><label>Draw</label><div class="seg" data-k="draw"><button data-v="mix">Mix</button><button data-v="fill">Steel</button><button data-v="outline">Outlines</button></div></div>
+  <div class="row" id="outRow"><label for="outlines">Outline blocks</label><input id="outlines" type="range" min="0" max="1" step=".05"><output for="outlines"></output></div>
+  <div class="row"><label for="empty">Empty squares</label><input id="empty" type="range" min="0" max=".8" step=".02"><output for="empty"></output></div>
+  <div class="row"><label>Empty at</label><div class="seg" data-k="holes"><button data-v="edges">Edges</button><button data-v="scatter">Anywhere</button></div></div>
+  <div class="row"><label>Scale</label><select id="scale">
+    <option value="varied">Varied per block</option><option value="1">1×</option><option value="1.5">1.5× (denser)</option><option value="2">2× (denser)</option>
+  </select></div>
+  <div class="row"><label for="gap">Gap</label><input id="gap" type="range" min="0" max=".3" step=".01"><output for="gap"></output></div>
+  <div class="row"><label>Grid lines</label><div class="seg" data-k="lines"><button data-v="0">Off</button><button data-v="1">On</button></div></div>
+  <div class="btns"><button class="btn" id="newArr">New arrangement</button></div>
+
+  <h2>Pattern</h2>
+  <div class="row"><label for="fine">Fineness</label><input id="fine" type="range" min="40" max="180" step="2"><output for="fine"></output></div>
+  <div class="row"><label for="dots">Lines ↔ dots</label><input id="dots" type="range" min="-.7" max=".7" step=".05"><output for="dots"></output></div>
+  <div class="row"><label for="align">Alignment</label><input id="align" type="range" min="0" max=".95" step=".05"><output for="align"></output></div>
+  <div class="btns"><button class="btn" id="newPat">New pattern</button></div>
+  <div class="bar"><i id="prog"></i></div>
+  <div id="status"></div>
+
+  <h2>Colour</h2>
+  <div class="row"><label>Steel</label><select id="tex">
+    <option value="blue">Blue (the site)</option><option value="steel">Corten</option><option value="mono">Black and white</option><option value="riso">Pink and blue</option><option value="custom">Your own image…</option>
+  </select></div>
+  <input id="texFile" type="file" accept="image/*" hidden>
+  <div class="row"><label for="texScale">Texture size</label><input id="texScale" type="range" min="1" max="14" step=".5"><output for="texScale"></output></div>
+  <div class="row"><label>Background</label><div class="seg" data-k="bg"><button data-v="white">White</button><button data-v="none">Transparent</button></div></div>
+
+  <h2>Export</h2>
+  <div class="row"><label for="expW">Width (px)</label><input id="expW" type="number" min="200" step="100" style="width:90px"><span id="expH" class="note"></span></div>
+  <div class="btns" id="presets"></div>
+  <p class="note" id="expInfo"></p>
+  <div class="btns"><button class="btn main" id="expAll">Export PNG</button><button class="btn" id="expBlock" disabled>Export block</button></div>
+  <p class="note">The steel image is 892 px across; at large print sizes it softens before the pattern does. A smaller texture size keeps it sharper.</p>
+</aside>
+
+<main>
+  <div id="wrap" class="white"><canvas id="gl"></canvas><canvas id="over"></canvas></div>
+  <p id="nogl">This browser could not start WebGL 2, which the pattern needs. Try a current Chrome, Safari or Firefox.</p>
+</main>
+
+<script src="../js/tiles.js?v=20261128a"></script>
+<script src="../js/rd.js?v=20261125f"></script>
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const SUB = TP_TILES.SUB;
+  const TEX = { blue: "../assets/img/texture-blue.jpg", steel: "../assets/img/texture.jpg", mono: "../assets/img/texture.jpg", riso: "../assets/img/texture-riso.jpg" };
+  const SIM_TARGET = 6600, SIM_MAX = 2048;
+  const rnd = () => (Math.random() * 1e6) | 0;
+
+  // the settings (defaults: the landing page as it is set in css/layout.css)
+  const P = {
+    cols: 12, rows: 7, blocks: "mixed", draw: "mix", outlines: .4, empty: .1, holes: "edges", scale: "varied",
+    gap: 0, lines: "0", arr: rnd(),
+    fine: 88, dots: 0, align: .5, pat: rnd(),
+    tex: "blue", texScale: 7, bg: "white", expW: 0
+  };
+  const NUM = new Set(["cols", "rows", "outlines", "empty", "gap", "arr", "fine", "dots", "align", "pat", "texScale", "expW"]);
+  // read / write the address, so a bookmark keeps a composition
+  const hp = new URLSearchParams(location.hash.slice(1));
+  for (const k in P) if (hp.has(k)) P[k] = NUM.has(k) ? Number(hp.get(k)) : hp.get(k);
+  if (P.tex === "custom") P.tex = "blue";
+  const saveHash = () => history.replaceState(null, "", "#" + new URLSearchParams(Object.entries(P).map(([k, v]) => [k, String(v)])));
+
+  const glc = $("gl"), over = $("over"), wrap = $("wrap");
+  const rd = new TurningPattern(glc, { texture: TEX.blue, texturePx: 760, seed: P.pat % 997 + 1, dotBias: P.dots, anisotropy: P.align });
+  if (!rd.ok) { document.body.classList.add("no-webgl"); return; }
+  for (const k of ["steel", "riso"]) rd.loadTexture(TEX[k], k);
+  rd.onTexture = () => draw();
+  const MAX_PX = Math.min(16384, ...rd.gl.getParameter(rd.gl.MAX_VIEWPORT_DIMS), rd.gl.getParameter(rd.gl.MAX_RENDERBUFFER_SIZE));
+
+  /* ---------- size of the preview ---------- */
+  let mod = 80, cssW = 0, cssH = 0;
+  const gapPx = () => P.gap * mod;
+  function fit() {
+    const m = document.querySelector("main"), cs = getComputedStyle(m);
+    const aw = m.clientWidth - parseFloat(cs.paddingLeft) * 2, ah = m.clientHeight - parseFloat(cs.paddingTop) * 2;
+    // a module plus its share of the gap
+    const u = Math.max(8, Math.min(aw / (P.cols + P.gap * (P.cols - 1)), ah / (P.rows + P.gap * (P.rows - 1))));
+    mod = Math.floor(u);
+    cssW = Math.round(mod * P.cols + gapPx() * (P.cols - 1));
+    cssH = Math.round(mod * P.rows + gapPx() * (P.rows - 1));
+    wrap.style.width = cssW + "px"; wrap.style.height = cssH + "px";
+    rd.resize();
+    const d = window.devicePixelRatio || 1;
+    over.width = Math.round(cssW * d); over.height = Math.round(cssH * d);
+    if (rd.W) rd.cell = mod / P.fine;
+    if (!P.expW) P.expW = Math.min(MAX_PX, cssW * 4);
+    expInfo();
+  }
+
+  /* ---------- the squares (as on the landing page: js/main.js, layout()) ---------- */
+  function plan() {
+    const blocks = P.blocks === "squares" ? "single" : P.blocks;
+    return TP_TILES.plan({ draw: P.draw, outlines: P.outlines, empty: P.empty, holes: P.holes, blocks, scale: P.scale,
+      seed: String(P.arr), rows: P.rows, cols: P.cols, key: "maker" });
+  }
+  // one block → its kept smaller squares, in css px of the preview
+  function blockRects(b, out = []) {
+    const unit = mod + gapPx(), g = gapPx();
+    for (const q of b.parts) {
+      const x = q.c * unit, y = q.r * unit, w = q.cw * unit - g, h = q.rh * unit - g;
+      const cols = q.cw * SUB, rows = q.rh * SUB, cw = w / cols, ch = h / rows;
+      for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+        if (!q.keep[j * cols + i]) continue;
+        const x0 = Math.round(x + i * cw), x1 = Math.round(x + (i + 1) * cw), y0 = Math.round(y + j * ch), y1 = Math.round(y + (j + 1) * ch);
+        out.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0, ox: 0, oy: 0, style: b.style, zoom: b.zoom });
+      }
+    }
+    return out;
+  }
+  function blockBox(b) {
+    const unit = mod + gapPx(), g = gapPx();
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const q of b.parts) {
+      x0 = Math.min(x0, q.c * unit); y0 = Math.min(y0, q.r * unit);
+      x1 = Math.max(x1, (q.c + q.cw) * unit - g); y1 = Math.max(y1, (q.r + q.rh) * unit - g);
+    }
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }
+
+  /* ---------- the pattern ---------- */
+  let seedPhase = 0, cx = .5, cy = .5, rot = 0;
+  function grow() {
+    const W = Math.min(SIM_MAX, Math.round(P.cols * P.fine)), H = Math.min(SIM_MAX, Math.round(P.rows * P.fine));
+    Object.assign(rd.opts, { seed: P.pat % 997 + 1, dotBias: P.dots, anisotropy: P.align });
+    if (!rd.start(Math.max(64, W), Math.max(64, H), mod / P.fine)) { document.body.classList.add("no-webgl"); return; }
+    const R = mulberry(P.pat);
+    cx = .3 + R() * .4; cy = .3 + R() * .4; rot = R() * 6.283; seedPhase = 0;
+    run();
+  }
+  function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  // spiral seeding, as on the landing page: three arms turning outwards, then a scatter of seeds
+  function seedSpiral() {
+    const s = rd.steps, W = rd.W, H = rd.H, ARM = 900;
+    if (s < ARM) {
+      const t = s / ARM, R = t * Math.hypot(W, H) * .62, a0 = t * Math.PI * 2.6 + rot;
+      for (let k = 0; k < 3; k++) {
+        const a = a0 + k * Math.PI * 2 / 3;
+        rd.seed(((W * cx + Math.cos(a) * R) % W + W) % W, ((H * cy + Math.sin(a) * R) % H + H) % H, 2.6 + t * 1.4, 1);
+      }
+    } else if (s < 2400) {
+      for (let k = 0; k < 3; k++) {
+        const i = ++seedPhase, ang = i * 2.39996, r = Math.sqrt(i / 120) * .5 * Math.hypot(W, H);
+        rd.seed(((W * cx + Math.cos(ang) * r) % W + W) % W, ((H * cy + Math.sin(ang) * r) % H + H) % H, 2.5, 1);
+      }
+    }
+  }
+  let raf = 0;
+  function run() { if (!raf) raf = requestAnimationFrame(tick); }
+  function tick() {
+    raf = 0;
+    if (rd.steps < SIM_TARGET) {
+      const per = clamp(Math.round(2.4e7 / (rd.W * rd.H)), 8, 160);
+      for (let i = 0; i < per && rd.steps < SIM_TARGET; i += 8) { seedSpiral(); rd.step(Math.min(8, SIM_TARGET - rd.steps)); }
+      raf = requestAnimationFrame(tick);
+    }
+    draw();
+  }
+  const done = () => rd.steps >= SIM_TARGET;
+
+  /* ---------- drawing ---------- */
+  let selected = -1, blocksNow = [];
+  function texOpts() {
+    const o = { fill: done() ? 1 : smooth(1200, 5200, rd.steps), mono: P.tex === "mono", rim: P.tex === "mono" ? .28 : 0 };
+    if (P.tex === "steel" || P.tex === "mono") o.texture = "steel";
+    else if (P.tex === "riso") o.texture = "riso";
+    else if (P.tex === "custom") o.texture = "custom";
+    return o;
+  }
+  function draw() {
+    if (!rd.W) return;
+    rd.opts.texturePx = mod * P.texScale;
+    rd.cell = mod / P.fine;
+    blocksNow = plan();
+    const rects = [];
+    for (const b of blocksNow) blockRects(b, rects);
+    rd.render(rects, texOpts());
+    drawOver();
+    const pc = Math.round(100 * Math.min(1, rd.steps / SIM_TARGET));
+    $("prog").style.width = pc + "%";
+    $("status").textContent = done() ? "Grown — ready to export." : `Growing… ${pc}%`;
+    $("expAll").disabled = !done();
+    $("expBlock").disabled = !done() || selected < 0;
+  }
+  function gridLines(ctx, k, box) {
+    const unit = (mod + gapPx()) * k, g = gapPx() * k, ox = box ? -box.x * k : 0, oy = box ? -box.y * k : 0;
+    ctx.save();
+    ctx.strokeStyle = "rgba(31,28,25,.28)"; ctx.lineWidth = Math.max(1, k * .75);
+    for (let c = 0; c < P.cols; c++) for (let r = 0; r < P.rows; r++) {
+      const x = c * unit + ox, y = r * unit + oy, s = unit - g;
+      ctx.strokeRect(x + ctx.lineWidth / 2, y + ctx.lineWidth / 2, s - ctx.lineWidth, s - ctx.lineWidth);
+    }
+    ctx.restore();
+  }
+  function drawOver() {
+    const d = over.width / cssW, ctx = over.getContext("2d");
+    ctx.clearRect(0, 0, over.width, over.height);
+    if (P.lines === "1") gridLines(ctx, d);
+    if (selected >= 0 && blocksNow[selected]) {
+      const b = blockBox(blocksNow[selected]);
+      ctx.save(); ctx.lineWidth = 2 * d; ctx.strokeStyle = "#e0306a"; ctx.setLineDash([6 * d, 4 * d]);
+      ctx.strokeRect(b.x * d + d, b.y * d + d, b.w * d - 2 * d, b.h * d - 2 * d); ctx.restore();
+    }
+  }
+
+  /* ---------- export ---------- */
+  function expInfo() {
+    const k = P.expW / cssW, h = Math.round(cssH * k);
+    $("expW").value = P.expW; $("expW").max = MAX_PX;
+    $("expH").textContent = `× ${h} px`;
+    const cm = px => (px / 300 * 2.54).toFixed(1);
+    $("expInfo").textContent = `At 300 dpi: ${cm(P.expW)} × ${cm(h)} cm. ` + (h > MAX_PX ? `Too tall for this browser (max ${MAX_PX} px).` : "");
+    $("presets").innerHTML = [2, 4, 8].map(m => Math.round(cssW * m)).filter(w => w <= MAX_PX)
+      .map(w => `<button class="btn" data-w="${w}">${w} px</button>`).join("") +
+      (MAX_PX < cssW * 8 ? `<button class="btn" data-w="${Math.floor(MAX_PX * Math.min(1, cssW / cssH))}">Largest</button>` : "");
+  }
+  // render at k export px per preview px, optionally only one block, and hand back a 2D canvas
+  function renderAt(k, only) {
+    const box = only ? blockBox(only) : { x: 0, y: 0, w: cssW, h: cssH };
+    const W = Math.round(box.w * k), H = Math.round(box.h * k);
+    if (W > MAX_PX || H > MAX_PX) throw new Error(`That is larger than this browser can draw (${MAX_PX} px).`);
+    const rects = [];
+    for (const b of (only ? [only] : blocksNow)) blockRects(b, rects);
+    // shift so the box starts at 0,0; the pattern stays where it was (ox, oy)
+    for (const r of rects) { r.x -= box.x; r.y -= box.y; r.ox += box.x; r.oy += box.y; }
+    glc.width = W; glc.height = H; rd.dpr = k;
+    rd.render(rects, Object.assign(texOpts(), { fill: 1 }));
+    const out = document.createElement("canvas"); out.width = W; out.height = H;
+    const ctx = out.getContext("2d");
+    if (P.bg === "white") { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H); }
+    ctx.drawImage(glc, 0, 0);
+    if (P.lines === "1") gridLines(ctx, k, only ? box : null);
+    rd.resize(); draw();                               // back to the preview
+    return out;
+  }
+  function save(canvas, name) {
+    $("status").textContent = "Saving…";
+    canvas.toBlob(b => {
+      if (!b) { $("status").textContent = "The browser could not make the image — try a smaller width."; return; }
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(b); a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      $("status").textContent = `Saved ${name}`;
+    }, "image/png");
+  }
+  const fname = (tag, c) => `turning-point-pattern-${tag}-${P.cols}x${P.rows}-${P.arr}-${P.pat}-${c.width}x${c.height}.png`;
+  function exportAll() {
+    try { const c = renderAt(P.expW / cssW); save(c, fname("grid", c)); }
+    catch (e) { $("status").textContent = e.message; }
+  }
+  function exportBlock() {
+    if (selected < 0) return;
+    try { const c = renderAt(P.expW / cssW, blocksNow[selected]); save(c, fname("block" + (selected + 1), c)); }
+    catch (e) { $("status").textContent = e.message; }
+  }
+
+  /* ---------- controls ---------- */
+  const regrowKeys = new Set(["cols", "rows", "fine", "dots", "align", "pat"]);
+  function set(k, v) {
+    P[k] = v;
+    if (["cols", "rows", "blocks", "draw", "outlines", "empty", "holes", "scale", "arr", "gap"].includes(k)) selected = -1;
+    if (k === "cols" || k === "rows" || k === "gap") { P.expW = 0; fit(); }
+    sync(); saveHash();
+    if (regrowKeys.has(k)) grow(); else draw();
+  }
+  function sync() {
+    for (const id of ["cols", "rows", "outlines", "empty", "gap", "fine", "dots", "align", "texScale", "blocks", "scale", "tex"]) {
+      const el = $(id); if (!el) continue;
+      if (document.activeElement !== el) el.value = P[id];
+      const o = document.querySelector(`output[for=${id}]`);
+      if (o) o.textContent = id === "outlines" || id === "empty" ? Math.round(P[id] * 100) + "%" : id === "gap" ? P[id].toFixed(2) : id === "dots" ? (P[id] > 0 ? "+" : "") + P[id] : P[id];
+    }
+    document.querySelectorAll(".seg").forEach(s => s.querySelectorAll("button").forEach(b => b.classList.toggle("on", String(P[s.dataset.k]) === b.dataset.v)));
+    $("outRow").style.display = P.draw === "mix" ? "" : "none";
+    wrap.className = P.bg;
+    expInfo();
+  }
+  for (const id of ["outlines", "empty", "gap", "texScale"]) $(id).addEventListener("input", e => set(id, Number(e.target.value)));
+  // the pattern settings regrow it: on release, not while dragging
+  for (const id of ["fine", "dots", "align"]) {
+    $(id).addEventListener("input", e => { const o = document.querySelector(`output[for=${id}]`); o.textContent = e.target.value; });
+    $(id).addEventListener("change", e => set(id, Number(e.target.value)));
+  }
+  for (const id of ["cols", "rows"]) $(id).addEventListener("change", e => set(id, clamp(Math.round(Number(e.target.value)) || 1, 1, 40)));
+  for (const id of ["blocks", "scale"]) $(id).addEventListener("change", e => set(id, e.target.value));
+  document.querySelectorAll(".seg").forEach(s => s.addEventListener("click", e => { const b = e.target.closest("button"); if (b) set(s.dataset.k, b.dataset.v); }));
+  $("newArr").onclick = () => set("arr", rnd());
+  $("newPat").onclick = () => set("pat", rnd());
+  $("tex").addEventListener("change", e => {
+    if (e.target.value === "custom") { $("texFile").click(); e.target.value = P.tex; return; }
+    set("tex", e.target.value);
+  });
+  $("texFile").addEventListener("change", e => {
+    const f = e.target.files[0]; if (!f) return;
+    rd.loadTexture(URL.createObjectURL(f), "custom");
+    $("tex").querySelector('option[value=custom]').textContent = f.name;
+    P.tex = "custom"; sync(); draw();
+  });
+  $("expW").addEventListener("change", e => { P.expW = clamp(Math.round(Number(e.target.value)) || cssW, 100, MAX_PX); expInfo(); saveHash(); });
+  $("presets").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { P.expW = Number(b.dataset.w); expInfo(); saveHash(); } });
+  $("expAll").onclick = exportAll;
+  $("expBlock").onclick = exportBlock;
+  // click a block to pick it (again to let it go)
+  over.addEventListener("click", e => {
+    const r = over.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    const i = blocksNow.findIndex(b => { const q = blockBox(b); return x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h; });
+    selected = i === selected ? -1 : i;
+    draw();
+  });
+  let rz = 0;
+  window.addEventListener("resize", () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { const keep = P.expW / cssW; fit(); P.expW = Math.min(MAX_PX, Math.round(cssW * keep)); expInfo(); draw(); }); });
+
+  fit(); sync(); saveHash(); grow();
+})();
+</script>
+</body>
+</html>
