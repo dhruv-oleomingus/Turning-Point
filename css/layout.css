@@ -1,5 +1,5 @@
 /* =====================================================================
-   css/layout.css — written by admin/layout.html (2026-11-27 18:56).
+   css/layout.css — written by admin/layout.html (2026-11-29 16:52).
    Loaded after style.css, so everything here wins. Don't edit by hand:
    change the layout in the console and press "Save to site" again.
    To go back to style.css alone, delete this file (or empty it).
@@ -22,6 +22,58 @@
     --hg: calc(.3 * var(--u));
   }
 
+  /* ---------- Opening page ---------- */
+  .preface {   /* Opening page: each part placed below */
+    display: block; padding: 0;
+  }
+  .preface__logos {   /* the two logos are placed one by one */
+    display: contents;
+  }
+  .preface__lead {   /* First line: columns 2–7, rows 2 */
+    position: absolute; margin: 0; max-width: none;
+    left: calc(var(--pl) + var(--u));
+    top: calc(var(--mt) + 1.5 * var(--u));
+    width: calc(6 * var(--u));
+    font-size: calc(.205 * var(--u));
+    line-height: 1.3;
+    font-family: var(--text);
+    font-style: normal;
+    font-weight: 400;
+    color: var(--ink);
+    text-align: left;
+  }
+  .preface__text {   /* Opening text: columns 2–7, rows 3–6 */
+    position: absolute; margin: 0; max-width: none;
+    left: calc(var(--pl) + var(--u));
+    top: calc(var(--mt) + 2.25 * var(--u));
+    width: calc(6 * var(--u));
+    font-size: calc(.205 * var(--u));
+    line-height: 1.35;
+    font-family: var(--text);
+    font-style: normal;
+    font-weight: 400;
+    color: var(--ink);
+    text-align: left;
+  }
+  .preface__go {   /* Enter button: columns 2–3, rows 6 */
+    position: absolute; margin: 0; max-width: none;
+    left: calc(var(--pl) + var(--u));
+    top: calc(var(--mt) + 5.5 * var(--u));
+    font-size: calc(.17 * var(--u));
+  }
+  .preface__org {   /* University logo: columns 12–14, rows 6 */
+    position: absolute; margin: 0; max-width: none;
+    left: calc(var(--pl) + 11.5 * var(--u));
+    top: calc(var(--mt) + 5 * var(--u));
+    width: calc(2.5 * var(--u));
+  }
+  .preface__biennale {   /* Biennale logo: columns 11–14, rows 2–4 */
+    position: absolute; margin: 0; max-width: none;
+    left: calc(var(--pl) + 10 * var(--u));
+    top: calc(var(--mt) + 1.245 * var(--u));
+    width: calc(4 * var(--u));
+  }
+
   /* ---------- Home ---------- */
   .frame > .side {   /* Right column (.side): columns 12–14, rows 1–8 */
     left: calc(var(--pl) + 11 * var(--u));
@@ -42,18 +94,6 @@
     --tp-scale: varied;
     --tp-seed: visit;
     --tp-rows: 7;
-  }
-  .frame > .org {   /* University logo: columns 5–6, rows 8 */
-    left: calc(var(--pl) + 4.25 * var(--u));
-    top: calc(var(--mt) + 7.3 * var(--u));
-    width: calc(1.75 * var(--u));
-    --tp-pad: .05;
-  }
-  .frame > .biennale {   /* Biennale logo: columns 1–4, rows 1–3 */
-    left: var(--pl);
-    top: var(--mt);
-    width: calc(3.25 * var(--u));
-    --tp-pad: .05;
   }
   .frame > .intro {   /* Headline: columns 7–13, rows 2–3 + Intro text */
     left: calc(var(--pl) + 6.25 * var(--u));
@@ -224,6 +264,19 @@
     --tp-blocks: rows;
     --tp-scale: 1;
     --tp-seed: visit;
+  }
+  :root {   /* the logos on a section page are placed by this console (js/main.js reads it); the logos on a section page are placed by this console (js/main.js reads it) */
+    --tp-logos: placed;
+  }
+  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)) .panel > .box-logos li:nth-child(1) {   /* University logo: columns 10–13, rows 8 */
+    left: calc(9.25 * var(--u));
+    top: calc(6.5 * var(--u));
+    width: calc(2.5 * var(--u));
+  }
+  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)) .panel > .box-logos li:nth-child(2) {   /* Biennale logo: columns 10–13, rows 5–7 */
+    left: calc(9.25 * var(--u));
+    top: calc(4.106 * var(--u));
+    width: calc(2.75 * var(--u));
   }
 
   /* ---------- Structure & Process  (index.html#structure) ---------- */

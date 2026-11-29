@@ -1,7 +1,7 @@
 {
   "app": "turning-point-layout",
   "version": 2,
-  "savedAt": 1795785992764,
+  "savedAt": 1795951329690,
   "viewport": {
     "w": 1920,
     "h": 1080
@@ -25,6 +25,91 @@
     "apply": true
   },
   "pages": [
+    {
+      "id": "start",
+      "name": "Opening page",
+      "hash": "",
+      "builtin": true,
+      "els": [
+        {
+          "type": "text",
+          "label": "First line",
+          "x": 1,
+          "y": 1.5,
+          "w": 6,
+          "h": 0.35,
+          "font": "text",
+          "size": 0.205,
+          "lh": 1.3,
+          "color": "ink",
+          "align": "left",
+          "cols": 1,
+          "text": "Turning Point  by  Anant National University",
+          "sel": ".preface__lead",
+          "id": "e12uwo",
+          "textFrom": "Turning Point  by  Anant National University"
+        },
+        {
+          "type": "text",
+          "label": "Opening text",
+          "x": 1,
+          "y": 2.25,
+          "w": 6,
+          "h": 3.2,
+          "font": "text",
+          "size": 0.205,
+          "lh": 1.35,
+          "color": "ink",
+          "align": "left",
+          "cols": 1,
+          "text": "The act of becoming is constant negotiation, comprising many choices and decisions. Who takes the decision, and for what? \n\nEvery work begins with a set of intentions, yet true transformation happens in the friction of making—when thought is compelled to take physical form. Here, design ideas, peoples’ skills, and physical material converge, testing and blurring  distinct boundaries.\n\nTurning Point is that point where the process of conceiving  and making dissolves into being.",
+          "sel": ".preface__text",
+          "id": "e13y68",
+          "textFrom": "The act of becoming is constant negotiation, comprising many choices and decisions. Who takes the decision, and for what? \n\nEvery work begins with a set of intentions, yet true transformation happens in the friction of making—when thought is compelled to take physical form. Here, design ideas, peoples’ skills, and physical material converge, testing and blurring  distinct boundaries.\n\nTurning Point is that point where the process of conceiving  and making dissolves into being."
+        },
+        {
+          "type": "text",
+          "label": "Enter button",
+          "x": 1,
+          "y": 5.5,
+          "w": 1.4,
+          "h": 0.5,
+          "font": "text",
+          "size": 0.17,
+          "lh": 1,
+          "color": "ink",
+          "align": "left",
+          "cols": 1,
+          "text": "Enter",
+          "sel": ".preface__go",
+          "id": "e14fa9",
+          "textFrom": "Enter"
+        },
+        {
+          "type": "logo",
+          "label": "University logo",
+          "x": 11.5,
+          "y": 5,
+          "w": 2.5,
+          "h": 1,
+          "sel": ".preface__org",
+          "ratio": 2.5,
+          "id": "e15ut4"
+        },
+        {
+          "type": "logo",
+          "label": "Biennale logo",
+          "x": 10,
+          "y": 1.245,
+          "w": 4,
+          "h": 2.755,
+          "sel": ".preface__biennale",
+          "ratio": 1.452,
+          "src": "../assets/img/india-biennale-logo.png",
+          "id": "e16cl0"
+        }
+      ]
+    },
     {
       "id": "home",
       "name": "Home",
@@ -62,31 +147,6 @@
             "seed": "visit",
             "rows": 7
           }
-        },
-        {
-          "type": "logo",
-          "label": "University logo",
-          "x": 4.25,
-          "y": 7.3,
-          "w": 1.75,
-          "h": 0.7,
-          "sel": ".frame > .org",
-          "ratio": 2.5,
-          "id": "e3013",
-          "pad": 0.05
-        },
-        {
-          "type": "logo",
-          "label": "Biennale logo",
-          "x": 0,
-          "y": 0,
-          "w": 3.25,
-          "h": 2.238,
-          "sel": ".frame > .biennale",
-          "ratio": 1.452,
-          "src": "../assets/img/india-biennale-logo.png",
-          "id": "ezi1z",
-          "pad": 0.05
         },
         {
           "type": "text",
@@ -329,6 +389,31 @@
             "scale": "1",
             "seed": "visit"
           }
+        },
+        {
+          "type": "logo",
+          "label": "University logo",
+          "x": 9.75,
+          "y": 7,
+          "w": 2.5,
+          "h": 1,
+          "sel": ".panel > .box-logos li:nth-child(1)",
+          "parent": "ebfnl",
+          "ratio": 2.5,
+          "id": "e141x2"
+        },
+        {
+          "type": "logo",
+          "label": "Biennale logo",
+          "x": 9.75,
+          "y": 4.606,
+          "w": 2.75,
+          "h": 1.894,
+          "sel": ".panel > .box-logos li:nth-child(2)",
+          "parent": "ebfnl",
+          "ratio": 1.452,
+          "src": "../assets/img/india-biennale-logo.png",
+          "id": "e151ep"
         }
       ]
     },
