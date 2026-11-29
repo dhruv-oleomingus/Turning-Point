@@ -383,6 +383,23 @@ window.SITE = {
               "url": "https://indiabiennale.culture.gov.in/"
             }
           ]
+        },
+        {
+          "type": "logos",
+          "span": 2,
+          "title": "",
+          "logos": [
+            {
+              "src": "assets/img/anu-logo.png",
+              "alt": "Anant National University",
+              "url": "https://www.anu.edu.in/"
+            },
+            {
+              "src": "assets/img/india-biennale-logo.png?v=3",
+              "alt": "The India Biennale '26 — Art, Architecture, Design. Government of India, Ministry of Culture",
+              "url": "https://indiabiennale.culture.gov.in/"
+            }
+          ]
         }
       ],
       "layout": "horizontal"

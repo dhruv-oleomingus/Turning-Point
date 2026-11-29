@@ -615,9 +615,18 @@
       case "links":
         return `<div class="box box-links ${span}">${it.title ? `<h3>${it.title}</h3>` : ""}<ul>${(it.links || []).map(l =>
           `<li><a href="${esc(l.url)}" target="_blank" rel="noopener"><span>${l.label}</span><span class="arrow">↗</span></a></li>`).join("")}</ul></div>`;
+      case "logos":   // logos in a row (the Credits page: the university's and the Biennale's)
+        return logosHTML(it, `box ${span}`);
       default:
         return "";
     }
+  }
+
+  function logosHTML(it, cls) {
+    return `<div class="box-logos ${cls}">${it.title ? `<h3>${it.title}</h3>` : ""}<ul>${(it.logos || []).filter(l => l.src).map(l => {
+      const img = `<img src="${esc(l.src)}" alt="${esc(l.alt)}" decoding="async">`;
+      return `<li>${l.url ? `<a href="${esc(l.url)}" target="_blank" rel="noopener">${img}</a>` : img}</li>`;
+    }).join("")}</ul></div>`;
   }
 
   // an item placed in the layout editor carries its key, which css/layout.css uses to pin it
@@ -625,7 +634,7 @@
 
   /* consecutive project boxes become one horizontally scrolling rail */
   function itemsHTML(items, horiz) {
-    let out = "", run = [];
+    let out = "", run = [], prev = "";
     const flush = () => {
       if (!run.length) return;
       // a horizontal section is already a sideways strip: cards go straight in, full height
@@ -634,7 +643,11 @@
     };
     (items || []).forEach(it => {
       if (it.type === "project") run.push(it);
+      // in a sideways section, logos join the box before them (the links, on Credits) and sit under it,
+      // rather than taking a column of their own past the right edge
+      else if (horiz && it.type === "logos" && !run.length && prev === "links") out = out.replace(/<\/div>$/, logosHTML(it, "is-joined") + "</div>");
       else { flush(); out += withKey(boxHTML(it), it.key); }
+      prev = it.type;
     });
     flush();
     return out;

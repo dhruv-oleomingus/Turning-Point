@@ -219,7 +219,8 @@
     project: { label: "Exploration", fields: [["index", "text", "Number"], ["title", "text", "Title"], ["text", "html1", "Description"], ["href", "text", "Page (e.g. explorations/flux/index.html) — empty = forthcoming"], ["thumb", "media:image", "Thumbnail (portrait, 3:5)"], ["status", "text", "Status label (e.g. In progress)"], ["newTab", "bool", "Open in a new tab"]] },
     event:   { label: "Event", fields: [["span", "span"], ["date", "date", "Date"], ["time", "time", "Time"], ["title", "text", "Title"], ["place", "text", "Place"], ["text", "html1", "Description"], ["link", "url", "Link"], ["linkLabel", "text", "Link label (e.g. Register)"]] },
     credits: { label: "Credits", fields: [["span", "span"], ["groups", "groups"]] },
-    links:   { label: "Links", fields: [["span", "span"], ["title", "text", "Heading"], ["links", "pairs:label:url"]] }
+    links:   { label: "Links", fields: [["span", "span"], ["title", "text", "Heading"], ["links", "pairs:label:url"]] },
+    logos:   { label: "Logos", fields: [["span", "span"], ["title", "text", "Heading"], ["logos", "logos"]] }
   };
   const BLANK = {
     text: { type: "text", span: 2, title: "", body: "<p></p>" },
@@ -230,9 +231,10 @@
     project: { type: "project", index: "", title: "", text: "", href: "", thumb: "", status: "" },
     event: { type: "event", span: 4, date: new Date().toISOString().slice(0, 10), time: "", title: "", place: "", text: "", link: "", linkLabel: "" },
     credits: { type: "credits", span: 3, groups: [{ role: "", names: [] }] },
-    links: { type: "links", span: 1, title: "", links: [{ label: "", url: "" }] }
+    links: { type: "links", span: 1, title: "", links: [{ label: "", url: "" }] },
+    logos: { type: "logos", span: 2, title: "", logos: [{ src: "", alt: "", url: "" }] }
   };
-  const summary = it => it.type === "carousel" ? `${(it.slides || []).length} images — ${strip((it.slides || [])[0]?.caption) || ""}` : strip(it.title) || strip(it.caption) || strip(it.alt) || (it.src || "").split("/").pop() || strip(it.text) || (it.groups ? it.groups.map(g => g.role).join(", ") : "") || "(empty)";
+  const summary = it => it.type === "carousel" ? `${(it.slides || []).length} images — ${strip((it.slides || [])[0]?.caption) || ""}` : strip(it.title) || strip(it.caption) || strip(it.alt) || (it.src || "").split("/").pop() || strip(it.text) || (it.groups ? it.groups.map(g => g.role).join(", ") : "") || (it.logos ? it.logos.map(l => strip(l.alt) || (l.src || "").split("/").pop()).filter(Boolean).join(", ") : "") || "(empty)";
 
   /* ======================================================================
      Field widgets
@@ -308,6 +310,17 @@
             fieldEl(sl, "alt", "text", "Alt text")),
           ctl(obj.slides, i)))),
         h("div", {}, h("button", { class: "btn small", type: "button", onclick: () => { obj.slides.push({ src: "", alt: "", caption: "" }); setDirty(); renderMain(); } }, "+ Add slide")));
+    }
+    if (kind === "logos") {   // logos in a row: a picture, its alt text and a link for each
+      obj.logos = obj.logos || [];
+      return h("div", { class: "field full" }, h("label", {}, "Logos"),
+        h("div", { class: "list" }, obj.logos.map((lg, i) => h("div", { class: "row slide" },
+          h("div", { class: "grid" },
+            fieldEl(lg, "src", "media:image", `Logo ${i + 1}`),
+            fieldEl(lg, "alt", "text", "Alt text (the name, for screen readers)"),
+            fieldEl(lg, "url", "url", "Link (optional)")),
+          ctl(obj.logos, i)))),
+        h("div", {}, h("button", { class: "btn small", type: "button", onclick: () => { obj.logos.push({ src: "", alt: "", url: "" }); setDirty(); renderMain(); } }, "+ Add logo")));
     }
     if (kind.startsWith("pairs")) {
       const [, a, b] = kind.split(":");

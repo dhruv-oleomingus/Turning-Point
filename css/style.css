@@ -605,6 +605,14 @@ figcaption .fig { font-family: var(--serif); font-style: italic; font-size: 1.25
 }
 .box-links a:hover { color: var(--rust); padding-left: .4em; }
 .box-links .arrow { font-size: .8em; color: var(--soft); }
+/* logos in a row, sitting on one line (Credits) — each as tall as its own artwork allows */
+.box-logos ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1.2em 2em; }
+.box-logos li { line-height: 0; }
+.box-logos img { display: block; height: clamp(56px, 5.4vw, 92px); width: auto; }
+.box-logos li:first-child img { height: clamp(44px, 4.2vw, 72px); }   /* the wide university logo, a little lower so the two weigh alike */
+.box-logos a { display: block; transition: opacity calc(.2s / var(--speed)) var(--ease); }
+.box-logos a:hover { opacity: .75; }
+.box-logos.is-joined { margin-top: 2.6em; }   /* under the links, in their column */
 
 /* ---------------------------------------------------------------------
    Opening choreography (only when JS is running)
