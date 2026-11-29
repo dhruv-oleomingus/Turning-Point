@@ -1115,6 +1115,10 @@ figcaption .fig, .cz__cap .fig, .card .num, .event .day {
   .panel > .span-4 { grid-column: 1 / -1; }
   .panel > .span-1, .panel > .span-2, .panel > .span-3 { padding-right: var(--hg); }
   .panel > .box:not(.phead) { margin-bottom: calc(.45 * var(--u)); }
+  /* logos placed one by one in the layout editor (css/layout.css: --tp-logos, and where each goes) */
+  .panel > .box-logos.is-placed, .panel > .box-logos.is-placed ul { display: contents; }
+  .panel > .box-logos.is-placed li { position: absolute; z-index: 2; }
+  .panel > .box-logos.is-placed img { width: 100%; height: auto; }
 
   .phead {
     grid-column: 1 / -1;

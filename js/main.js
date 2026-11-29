@@ -629,6 +629,10 @@
     }).join("")}</ul></div>`;
   }
 
+  // css/layout.css says so (--tp-logos: placed) when the layout editor places the logos one by one
+  let placedLogos = "";
+  const logosPlaced = () => !mqMobile.matches && getComputedStyle(root).getPropertyValue("--tp-logos").trim() === "placed";
+
   // an item placed in the layout editor carries its key, which css/layout.css uses to pin it
   const withKey = (html, key) => key ? html.replace(/^<(\w+) /, `<$1 data-key="${esc(key)}" `) : html;
 
@@ -645,6 +649,8 @@
       if (it.type === "project") run.push(it);
       // in a sideways section, logos join the box before them (the links, on Credits) and sit under it,
       // rather than taking a column of their own past the right edge
+      // placed in the layout editor (wide screens): out of the flow, each logo where it was put (added after the rest)
+      else if (it.type === "logos" && logosPlaced()) { flush(); placedLogos += logosHTML(it, "box is-placed"); }
       else if (horiz && it.type === "logos" && !run.length && prev === "links") out = out.replace(/<\/div>$/, logosHTML(it, "is-joined") + "</div>");
       else { flush(); out += withKey(boxHTML(it), it.key); }
       prev = it.type;
@@ -976,6 +982,7 @@
     panel.classList.toggle("is-feat", feature);
     panel.classList.toggle("is-soon", soon);
     panel.dataset.sec = sec.id;   // lets css/layout.css lay out one section on its own
+    placedLogos = "";
     panel.innerHTML = feature ? featureHTML(sec) :
       `<header class="box phead"><h2>${titleCase(sec.heading || sec.label)}</h2>` +
       `<div class="phead__aside">${sec.lede && !soon ? `<p class="lede">${sec.lede}</p>` : "<span></span>"}` +
@@ -986,6 +993,7 @@
           `<button class="rail__btn" type="button" data-dir="-1" aria-label="Back">←</button>` +
           `<button class="rail__btn" type="button" data-dir="1" aria-label="Forward">→</button></div>`
         : soon ? `<p class="box soon span-4">Coming soon.</p>` : itemsHTML(sec.items));
+    if (placedLogos) panel.insertAdjacentHTML("beforeend", placedLogos);   // straight in the section, not in its scrolling track
     panel.scrollTop = 0;
     S.scrollT = 0;
     panel.querySelectorAll(".rail").forEach(initRail);

@@ -546,6 +546,14 @@ function strip(outline) { return E("strip", "Pattern strip", 14, 2, 1, 6, { sel:
    SITE.preface), with the two logos below the button. Its parts are fixed to the screen, so they are
    placed on the same grid as everything else; phones keep style.css's single column. */
 const START_PARTS = /^\.preface__(lead|text|go|org|biennale)$/;
+/* the logos on Credits (content.js: a "Logos" item), placed one by one in the section; and any logo that sits
+   on its own rather than over the pattern (no clear space round it, its height follows its width) */
+const CREDIT_LOGO = /^\.panel > \.box-logos li:nth-child\(\d\)$/;
+const OWN_LOGO = e => e.type === "logo" && (START_PARTS.test(e.sel || "") || CREDIT_LOGO.test(e.sel || ""));
+const CREDIT_LOGOS = () => [
+  E("logo", "University logo", 7.5, 5.1, 1.75, .7, { sel: ".panel > .box-logos li:nth-child(1)", parent: "Section (.panel)", ratio: 2.5 }),
+  E("logo", "Biennale logo", 9.55, 4.746, 1.53, 1.054, { sel: ".panel > .box-logos li:nth-child(2)", parent: "Section (.panel)", ratio: 1.452, src: "../assets/img/india-biennale-logo.png" })
+];
 const START_PAGE = () => ({ id: "start", name: "Opening page", hash: "", builtin: true, els: [
   T("First line", 0, 1.55, 6, .35, { sel: ".preface__lead", size: .205, lh: 1.3, text: "Turning Point by Anant National University" }),
   T("Opening text", 0, 2.15, 6, 3.2, { sel: ".preface__text", size: .205, lh: 1.35, text: "The act of becoming is constant negotiation…" }),
@@ -572,6 +580,7 @@ const DEFAULT_PAGES = () => [
     T("Lede", 6, 1.2, 4, .65, { sel: ".phead .lede", parent: "Section (.panel)", text: "Turning Point was conceived, designed and built at Anant University." }),
     T("Back", 11, 1.5, 3, .36, { sel: ".phead .back", parent: "Section (.panel)", font: "display-italic", size: .32, lh: 1, align: "right", color: "accent", text: "Back" }),
     T("Content (credits)", 0, 2, 14, 3.4, { sel: ".panel > .credits", parent: "Section (.panel)", size: .19, lh: 1.32, cols: 3, text: "Concept & design\nName Surname\nName Surname\nName Surname\nName Surname\n\nPattern & computation\nName Surname\nName Surname\nName Surname\n\nFabrication\nName Surname\nName Surname\n\nSite & structure\nName Surname\nName Surname\nName Surname" }),
+    ...CREDIT_LOGOS(),
     strip(true)
   ]},
   { id: "feature", name: "Structure & Process", hash: "#structure", builtin: true, els: [
@@ -609,6 +618,12 @@ function withIds(pages) {
   const home = pages.find(p => p.builtin && (p.kind || p.id) === "home");
   if (home) home.els = home.els.filter(e => e.sel !== ".frame > .org" && e.sel !== ".frame > .biennale");
   if (!pages.some(p => (p.kind || p.id) === "start")) pages.unshift(START_PAGE());
+  // the Credits page gets its logos (2026-11-29), placed in the section
+  const cred = pages.find(p => p.builtin && p.id === "section" && (p.kind || p.id) === "section");
+  if (cred && !cred.els.some(e => CREDIT_LOGO.test(e.sel || ""))) {
+    const panel = cred.els.find(e => e.sel === ".frame > .panel");
+    cred.els.push(...CREDIT_LOGOS().map(e => Object.assign(e, { parent: panel ? (panel.id || panel.label) : "" })));
+  }
   // a right column that was deleted comes back; an unnamed container drawn where it was becomes it again
   if (home && !home.els.some(e => e.sel === ".frame > .side")) {
     const redrawn = home.els.find(e => e.type === "area" && !e.sel && Math.abs(e.x - 11) < .6 && Math.abs(e.w - 3) < .6);
@@ -838,7 +853,7 @@ function renderEls() {
         d.appendChild(k);
       });
     }
-    if (e.type === "logo" && !START_PARTS.test(e.sel || "")) {
+    if (e.type === "logo" && !OWN_LOGO(e)) {
       // the pattern kept clear round it, as js/main.js clears it: out by e.pad, rounded out to the small squares (½ module)
       const pd = e.pad ?? .25, sub = .5, X0 = Math.floor((e.x - pd) / sub) * sub, X1 = Math.ceil((e.x + e.w + pd) / sub) * sub;
       const Y0 = Math.floor((e.y - pd) / sub) * sub, Y1 = Math.ceil((e.y + e.h + pd) / sub) * sub;
@@ -850,7 +865,7 @@ function renderEls() {
       };
       if (im) { if (im.complete) setTimeout(fit); else im.onload = fit; }
     }
-    if (e.type === "logo" && START_PARTS.test(e.sel || "")) {   // the opening page's logos also keep the picture's shape
+    if (OWN_LOGO(e)) {   // the opening page's and Credits' logos also keep the picture's shape
       const im = d.querySelector(".body img"), fit = () => {
         const r = im.naturalWidth / im.naturalHeight;
         if (r && (!e.ratio || Math.abs(r - e.ratio) / r > .01 || Math.abs(e.h - r3(e.w * m.uw / r / m.uh)) > .02)) { e.ratio = r3(r); e.h = r3(e.w * m.uw / r / m.uh); commit(); renderEls(); renderInsp(); }
@@ -984,7 +999,7 @@ function renderInsp() {
   const set = (id, val) => { const el = $(id); if (document.activeElement !== el) el.value = val == null ? "" : val; };
   set("iLabel", e.label); set("iX", r3(e.x)); set("iY", r3(e.y)); set("iW", r3(e.w)); set("iH", r3(e.h));
   $("iRead").innerHTML = spanText(e); $("iLock").checked = !!e.locked;
-  $("iLogoBox").hidden = e.type !== "logo" || START_PARTS.test(e.sel || ""); if (e.type === "logo") set("iPad", e.pad ?? .25);   // clear space: only where the pattern runs
+  $("iLogoBox").hidden = e.type !== "logo" || OWN_LOGO(e); if (e.type === "logo") set("iPad", e.pad ?? .25);   // clear space: only where the pattern runs
   $("iTextBox").hidden = e.type !== "text"; $("iCardBox").hidden = e.type !== "card"; $("iPatBox").hidden = !e.tp; $("iBoxNote").hidden = e.type !== "box";
   if (e.type === "text") {
     const b = binding(e, page());
@@ -1378,6 +1393,13 @@ function cssText() {
       return;
     }
     p.els.forEach(e => {
+      if (CREDIT_LOGO.test(e.sel || "")) {   // a logo on Credits: placed in the section; js/main.js takes it out of the flow (--tp-logos)
+        add(":root", ["--tp-logos: placed;"], "the logos on a section page are placed by this console (js/main.js reads it)");
+        if (e.hidden) { add(S_(e.sel), ["display: none;"], where(e) + " (hidden)"); return; }
+        const Pn = domContainer(e, p) || parentOf(e) || p.els.find(o => o.sel === ".frame > .panel") || { x: 0, y: 0, id: "" }, oy = Pn.y - panelLift(p, Pn);
+        add(S_(e.sel), [`left: ${len(e.x - Pn.x)};`, `top: ${len(e.y - oy, "y")};`, `width: ${len(e.w)};`], where(e));
+        return;
+      }
       if (e.hidden) {   // a hidden item is hidden on the site too
         if (e.type === "box" && e.item) add(S_(`.panel > .box[data-key="${e.item}"]`), ["display: none;"], where(e) + " (hidden)");
         return;
