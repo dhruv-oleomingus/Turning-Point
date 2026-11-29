@@ -1,8 +1,10 @@
 /* =====================================================================
    explorations/confluence/peel.js — the surface you peel.
-   A reaction–diffusion pattern grows on a sheet of paper (js/rd.js, tuned
-   towards dots and short worms). Once grown, each shape in it is a piece of
-   blue steel foil laid on the paper: drag one and it peels up after the
+   A reaction–diffusion pattern grows on a sheet (js/rd.js, tuned towards
+   tendrils). Once grown, the tendrils are cut into pieces a hand can take —
+   a thin slit where one piece ends and the next begins — and each piece is
+   cut from the sheet's art (art/art.json: "pieces", or the "surface" itself):
+   drag one and it peels up after the
    pointer — curling over a little cylinder at the fold, its underside
    chrome — and, let go far enough, comes away, leaving a hole through which
    the picture behind (art.js) shows. Not far enough, it settles back.
@@ -11,14 +13,16 @@
    part of the lifted shape lands there (flat and flipped, on the back of the
    curl, on its front), else the sheet itself (paper, foil, or a hole).
 
-   TPPeel.create(canvas, { onPeel }) → { layout(w, h, upright), regrow(), pointer(x, y), ok }
+   TPPeel.create(canvas, { surface, pieces, onReady, onPeel }) → { layout(w, h), regrow(), down / move / up(x, y), ok }
    ===================================================================== */
 window.TPPeel = (function () {
   "use strict";
-  const LONG = 150;          // simulation cells across the frame's long side (fewer = bigger shapes)
+  const LONG = 200;          // simulation cells across the frame's long side (more = a denser, finer pattern)
   const STEPS = 5200;        // how long the pattern grows
-  const GROW_PER_FRAME = 70; // so you see it grow
-  const DOT_BIAS = .8, ANISO = .2;   // dots and short worms: shapes that come away one by one
+  const GROW_PER_FRAME = 80; // so you see it grow
+  const DOT_BIAS = -.15, ANISO = .7;   // towards tendrils (−1 lines … +1 dots), and how strongly they run one way
+  const THRESH = .18;        // where a shape's edge is drawn (lower = fatter tendrils, more of the sheet cut away)
+  const PIECE = 260;         // tendrils longer than this (cells) are cut into pieces of about this size
   const KEEP = .3;           // let go with more than this share of a shape lifted, and it comes away
   const B_SCALE = 2;         // the pattern's B (≈ 0 … .5) × this, stored 0 … 1
 
@@ -30,9 +34,11 @@ window.TPPeel = (function () {
   uniform sampler2D uB;        // the pattern (B), linear
   uniform sampler2D uLab;      // which shape each cell belongs to (r + g·256), nearest
   uniform sampler2D uGone;     // shapes peeled away (by id: x = id % 256, y = id / 256)
-  uniform sampler2D uSkin;     // the blue steel
+  uniform sampler2D uGround;   // the sheet's art (art.json "surface"), over the whole frame
+  uniform sampler2D uPieces;   // what the cut shapes show ("pieces", or the surface again)
+  uniform vec4 uGM; uniform vec4 uPM;   // where each image lies: left, top, width, height (frame css px, covering it)
   uniform vec2 uRes; uniform float uDpr; uniform vec2 uSize;   // canvas px; css px per device px; frame css px
-  uniform vec2 uGrid; uniform float uCell; uniform float uThr; uniform float uTexPx;
+  uniform vec2 uGrid; uniform float uCell; uniform float uThr;
   uniform int uPid; uniform vec2 uF; uniform vec2 uU; uniform float uR; uniform vec2 uFly; uniform float uFA;
   uniform int uHover; uniform vec2 uPtr; uniform float uGrown;
   out vec4 o;
@@ -57,8 +63,10 @@ window.TPPeel = (function () {
   float mem(vec2 p){ return (labAt(p) == uPid) ? ins(bAt(p)) : 0.0; }
   float rimAt(vec2 p){ return 1.0 - smoothstep(uThr, uThr + .16, bAt(p)); }   // near its edge: the foil's cut edge shows
 
+  vec2 gUV(vec2 p){ return (p - uGM.xy) / uGM.zw; }
+  vec2 pUV(vec2 p){ return (p - uPM.xy) / uPM.zw; }
   vec3 foil(vec2 p){
-    vec3 tex = texture(uSkin, p / uTexPx).rgb;
+    vec3 tex = texture(uPieces, pUV(p)).rgb;
     float e = 1.6;
     float gx = bAt(p + vec2(e, 0)) - bAt(p - vec2(e, 0)), gy = bAt(p + vec2(0, e)) - bAt(p - vec2(0, e));
     float lit = clamp(.5 - (gx * .9 + gy * 1.1) * 1.4, 0.0, 1.0);   // a bevel, lit from the top left
@@ -81,7 +89,7 @@ window.TPPeel = (function () {
     vec2 p;
     if (t >= 0.0) {                                   // flipped over, lying flat beyond the fold: its chrome underside up
       float a = t + PI * uR; p = q - (t + a) * uU; m = mem(p);
-      if (m > 0.0) { float cr = dot(texture(uSkin, p / uTexPx * 1.7).rgb, vec3(.33)); col = chrome(q, 0.0, cr) * (1.0 - .35 * rimAt(p)); return m * uFA; }
+      if (m > 0.0) { float cr = dot(texture(uPieces, pUV(p) * 1.7).rgb, vec3(.33)); col = chrome(q, 0.0, cr) * (1.0 - .35 * rimAt(p)); return m * uFA; }
     }
     if (uR > .01 && t < 0.0 && t > -uR) {
       float s = clamp(-t / uR, 0.0, 1.0);
@@ -100,8 +108,7 @@ window.TPPeel = (function () {
     float b = bAt(q), inS = ins(b) * uGrown;
     int id = labAt(q);
     float hole = holeAt(q) * uGrown;
-    float grain = fract(sin(dot(floor(q * uDpr), vec2(12.9898, 78.233))) * 43758.5453);
-    vec3 paper = vec3(.965, .955, .935) - grain * .025;
+    vec3 paper = texture(uGround, gUV(q)).rgb;
     // the foil stands a little proud of the paper: its shadow (more for the one under the pointer)
     vec2 so = vec2(1.2, 2.0);
     int sid = labAt(q - so * 2.2);
@@ -109,6 +116,9 @@ window.TPPeel = (function () {
     float sh = ins(bAt(q - so * lifted)) * (1.0 - holeAt(q - so * lifted)) * uGrown;
     paper *= 1.0 - .16 * sh * (1.0 - inS);
     vec3 sheet = mix(paper, foil(q) * (id == uHover && id > 0 ? 1.07 : 1.0), inS);
+    // the cut: a fine dark line round each shape (it is all that shows of a shape cut from the surface itself)
+    float cut = (1.0 - smoothstep(0.0, .07, abs(b - uThr))) * uGrown;
+    sheet *= 1.0 - .38 * cut;
     vec4 base = vec4(sheet, 1.0);
     if (hole > 0.0) {
       // through the hole: the picture (behind this canvas), shaded by the edge of the sheet above it
@@ -139,15 +149,22 @@ window.TPPeel = (function () {
     if (!vs || !fs) return api;
     const prog = gl.createProgram(); gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.bindAttribLocation(prog, 0, "aPos"); gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.warn(gl.getProgramInfoLog(prog)); return api; }
-    const U = {}; ["uB", "uLab", "uGone", "uSkin", "uRes", "uDpr", "uSize", "uGrid", "uCell", "uThr", "uTexPx", "uPid", "uF", "uU", "uR", "uFly", "uFA", "uHover", "uPtr", "uGrown"].forEach(n => U[n] = gl.getUniformLocation(prog, n));
+    const U = {}; ["uB", "uLab", "uGone", "uGround", "uPieces", "uGM", "uPM", "uRes", "uDpr", "uSize", "uGrid", "uCell", "uThr", "uPid", "uF", "uU", "uR", "uFly", "uFA", "uHover", "uPtr", "uGrown"].forEach(n => U[n] = gl.getUniformLocation(prog, n));
     const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
     const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     const tex = (filter, wrap) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap); return t; };
-    const tB = tex(gl.LINEAR, gl.CLAMP_TO_EDGE), tLab = tex(gl.NEAREST, gl.CLAMP_TO_EDGE), tGone = tex(gl.NEAREST, gl.CLAMP_TO_EDGE), tSkin = tex(gl.LINEAR, gl.MIRRORED_REPEAT);
-    gl.bindTexture(gl.TEXTURE_2D, tSkin); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([60, 90, 150, 255]));
-    const skin = new Image(); skin.onload = () => { gl.bindTexture(gl.TEXTURE_2D, tSkin); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, skin); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); dirty = true; kick(); };
-    skin.src = opts.skin || "../../assets/img/texture-blue.jpg";
+    const tB = tex(gl.LINEAR, gl.CLAMP_TO_EDGE), tLab = tex(gl.NEAREST, gl.CLAMP_TO_EDGE), tGone = tex(gl.NEAREST, gl.CLAMP_TO_EDGE);
+    // the sheet's two images (one, if the pieces are cut from the surface): flat colours until they load
+    const image = (url, rgb) => {
+      const im = { t: tex(gl.LINEAR, gl.MIRRORED_REPEAT), w: 0, h: 0 };
+      gl.bindTexture(gl.TEXTURE_2D, im.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(rgb));
+      if (url) { const el = new Image(); el.onload = () => { gl.bindTexture(gl.TEXTURE_2D, im.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, el); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); im.w = el.naturalWidth; im.h = el.naturalHeight; dirty = true; kick(); }; el.src = url; }
+      return im;
+    };
+    const ground = image(opts.surface, [246, 243, 237, 255]), pieces = opts.pieces ? image(opts.pieces, [60, 90, 150, 255]) : ground;
+    // an image laid to cover the frame, centred: [left, top, width, height]
+    const cover = im => { if (!im.w) return [0, 0, fw || 1, fh || 1]; const k = Math.max(fw / im.w, fh / im.h); return [(fw - im.w * k) / 2, (fh - im.h * k) / 2, im.w * k, im.h * k]; };
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
 
     // the simulation, on a canvas of its own
@@ -164,7 +181,7 @@ window.TPPeel = (function () {
 
     function regrow() {
       if (!W) return;
-      if (!rd) { rd = new TurningPattern(simCanvas, { seed: 1 + Math.floor(Math.random() * 900), dotBias: DOT_BIAS, anisotropy: ANISO }); if (!rd.ok) return; }
+      if (!rd) { rd = new TurningPattern(simCanvas, { seed: 1 + Math.floor(Math.random() * 900), dotBias: DOT_BIAS, anisotropy: ANISO, threshold: THRESH }); if (!rd.ok) return; }
       else rd.buildParams && Object.assign(rd.opts, { seed: 1 + Math.floor(Math.random() * 900) });
       if (!rd.start(W, H, 1)) return;
       const n = Math.round(W * H / 380);
@@ -182,8 +199,52 @@ window.TPPeel = (function () {
       for (let i = 0; i < W * H; i++) { const v = st[i * 4 + 1]; Bv[i] = v; px[i] = Math.max(0, Math.min(255, Math.round(v * B_SCALE * 255))); }
       gl.bindTexture(gl.TEXTURE_2D, tB); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, W, H, 0, gl.RED, gl.UNSIGNED_BYTE, px);
     }
-    // each shape (4-connected) gets a number; the cells round its edge take it too, for the soft edge drawn there
+    // each shape (4-connected) gets a number; the cells round its edge take it too, for the soft edge drawn there.
+    // First the long tendrils (and the networks they join into) are cut into pieces of about PIECE cells: seeds spread
+    // along each, grown out through it, and a one-cell slit where two pieces meet.
     function label() {
+      const thr = rd.opts.threshold;
+      find4();
+      let cut = false;
+      for (let c = 1; c <= nLab; c++) {
+        const list = cells[c]; if (list.length <= PIECE * 1.3) continue;
+        const k = Math.ceil(list.length / PIECE), seeds = [list[(Math.random() * list.length) | 0]], md = new Float32Array(list.length).fill(1e9);
+        while (seeds.length < k) {   // each next seed as far as can be from those already placed
+          const sd = seeds[seeds.length - 1], sx = sd % W, sy = (sd / W) | 0; let bi = 0, bd = -1;
+          for (let t = 0; t < list.length; t++) { const x = list[t] % W, y = (list[t] / W) | 0, d = (x - sx) ** 2 + (y - sy) ** 2; if (d < md[t]) md[t] = d; if (md[t] > bd) { bd = md[t]; bi = t; } }
+          seeds.push(list[bi]);
+        }
+        const own = new Map(); let front = seeds.slice(); seeds.forEach((sd, i) => own.set(sd, i + 1));
+        while (front.length) {
+          const next = [];
+          for (const q of front) { const x = q % W, y = (q / W) | 0, o = own.get(q);
+            for (const j of [x > 0 ? q - 1 : -1, x < W - 1 ? q + 1 : -1, y > 0 ? q - W : -1, y < H - 1 ? q + W : -1]) if (j >= 0 && lab[j] === c && !own.has(j)) { own.set(j, o); next.push(j); } }
+          front = next;
+        }
+        // the slit: this side of the seam opened right up, the other side lowered, so the gap runs on unbroken (diagonals too)
+        const soften = [];
+        for (const q of list) { const x = q % W, y = (q / W) | 0, o = own.get(q);
+          for (const j of [x < W - 1 ? q + 1 : -1, y < H - 1 ? q + W : -1, x < W - 1 && y < H - 1 ? q + W + 1 : -1, x > 0 && y < H - 1 ? q + W - 1 : -1])
+            if (j >= 0 && lab[j] === c && own.get(j) !== o) { Bv[q] = 0; soften.push(j); cut = true; } }
+        for (const j of soften) Bv[j] *= .55;
+      }
+      if (cut) {
+        const px = new Uint8Array(W * H);
+        for (let i = 0; i < W * H; i++) px[i] = Math.max(0, Math.min(255, Math.round(Bv[i] * B_SCALE * 255)));
+        gl.bindTexture(gl.TEXTURE_2D, tB); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, W, H, 0, gl.RED, gl.UNSIGNED_BYTE, px);
+        find4();
+      }
+      labD.set(lab);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const k = y * W + x; if (lab[k]) continue;
+        for (let dy = -1; dy <= 1 && !labD[k]; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+          const l = lab[yy * W + xx]; if (l) { labD[k] = l; break; }
+        }
+      }
+      uploadLabels();
+    }
+    function find4() {
       const thr = rd.opts.threshold;
       lab.fill(0); nLab = 0; cells = [null];
       for (let i = 0; i < W * H; i++) {
@@ -200,15 +261,6 @@ window.TPPeel = (function () {
         cells.push(list);
         if (nLab > 65000) break;
       }
-      labD.set(lab);
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-        const k = y * W + x; if (lab[k]) continue;
-        for (let dy = -1; dy <= 1 && !labD[k]; dy++) for (let dx = -1; dx <= 1; dx++) {
-          const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
-          const l = lab[yy * W + xx]; if (l) { labD[k] = l; break; }
-        }
-      }
-      uploadLabels();
     }
     function uploadLabels() {
       const px = new Uint8Array(W * H * 2);
@@ -316,10 +368,10 @@ window.TPPeel = (function () {
       if (!W) return;
       gl.useProgram(prog); gl.bindVertexArray(vao);
       const bind = (unit, t, name) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(U[name], unit); };
-      bind(0, tB, "uB"); bind(1, tLab, "uLab"); bind(2, tGone, "uGone"); bind(3, tSkin, "uSkin");
+      bind(0, tB, "uB"); bind(1, tLab, "uLab"); bind(2, tGone, "uGone"); bind(3, ground.t, "uGround"); bind(4, pieces.t, "uPieces");
+      gl.uniform4fv(U.uGM, cover(ground)); gl.uniform4fv(U.uPM, cover(pieces));
       gl.uniform2f(U.uRes, canvas.width, canvas.height); gl.uniform1f(U.uDpr, dpr); gl.uniform2f(U.uSize, fw, fh);
       gl.uniform2f(U.uGrid, W, H); gl.uniform1f(U.uCell, cell); gl.uniform1f(U.uThr, (rd ? rd.opts.threshold : .22) * B_SCALE);
-      gl.uniform1f(U.uTexPx, Math.max(fw, fh) * .8);
       const pe = peel;
       gl.uniform1i(U.uPid, pe ? pe.id : -1);
       gl.uniform2f(U.uF, pe ? pe.F.x : 0, pe ? pe.F.y : 0); gl.uniform2f(U.uU, pe ? pe.u.x : 1, pe ? pe.u.y : 0);
