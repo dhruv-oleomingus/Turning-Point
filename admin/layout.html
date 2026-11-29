@@ -151,6 +151,8 @@
   .t-text .body { white-space: pre-line; }
   .t-text .body p { margin: 0 0 1.2em; }
   .t-text .body p:last-child { margin-bottom: 0; }
+  .t-text .body .gobtn { display: inline-flex; align-items: center; gap: .7em; white-space: nowrap; border: 1px solid currentColor; padding: .65em 1.05em .65em 1.3em;
+    font-family: var(--text); font-style: normal; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; line-height: 1.15; }   /* the Enter button, as the site draws it */
   .t-card .body { display: flex; flex-direction: column; }
   .t-card .media { position: relative; flex: none; width: 100%; aspect-ratio: 5 / 7; }
   .t-card .num { font-family: var(--display); font-style: italic; font-weight: 700; color: var(--accent); line-height: 1; }
@@ -518,8 +520,6 @@ const LOREM = "Turning Point was conceived, designed and built at Anant Universi
 
 function T(label, x, y, w, h, o) { return Object.assign({ type: "text", label, x, y, w, h, font: "text", size: .205, lh: 1.3, color: "ink", align: "left", cols: 1, text: "" }, o || {}); }
 function E(type, label, x, y, w, h, o) { return Object.assign({ type, label, x, y, w, h }, o || {}); }
-/* the India Biennale logo (assets/img/india-biennale-logo.png, 1459 × 1005): bottom-aligned beside the university's */
-const BIENNALE_LOGO = () => E("logo", "Biennale logo", 2, 7, .968, .667, { sel: ".frame > .biennale", ratio: 1.452, src: "../assets/img/india-biennale-logo.png" });
 /* parts that sit inside another part on the site — they are always placed against it,
    whatever "Placed inside" says (the column holds the links, title and menu; a section's
    panel holds its header and content) */
@@ -542,12 +542,22 @@ function ensureTp(e, p) {
 }   // these hold other parts: move or hide them, don't delete them
 function strip(outline) { return E("strip", "Pattern strip", 14, 2, 1, 6, { sel: ".sliver", variant: outline ? "outline" : "fill" }); }
 
+/* the opening page: the text shown before the site, until Enter (js/main.js builds it from content.js,
+   SITE.preface), with the two logos below the button. Its parts are fixed to the screen, so they are
+   placed on the same grid as everything else; phones keep style.css's single column. */
+const START_PARTS = /^\.preface__(lead|text|go|org|biennale)$/;
+const START_PAGE = () => ({ id: "start", name: "Opening page", hash: "", builtin: true, els: [
+  T("First line", 0, 1.55, 6, .35, { sel: ".preface__lead", size: .205, lh: 1.3, text: "Turning Point by Anant National University" }),
+  T("Opening text", 0, 2.15, 6, 3.2, { sel: ".preface__text", size: .205, lh: 1.35, text: "The act of becoming is constant negotiation…" }),
+  T("Enter button", 0, 5.6, 1.4, .5, { sel: ".preface__go", size: .17, lh: 1, text: "Enter" }),
+  E("logo", "University logo", 0, 6.85, 1.9, .76, { sel: ".preface__org", ratio: 2.5 }),
+  E("logo", "Biennale logo", 2.3, 6.5, 1.6, 1.102, { sel: ".preface__biennale", ratio: 1.452, src: "../assets/img/india-biennale-logo.png" })
+]});
 const DEFAULT_PAGES = () => [
+  START_PAGE(),
   { id: "home", name: "Home", hash: "", builtin: true, els: [
     E("area", "Right column (.side)", 11, 0, 3, 8, { sel: ".frame > .side" }),
     E("pattern", "Interactive pattern", 0, 1, 6, 7, { sel: ".frame > .stage" }),
-    E("logo", "University logo", .5, 6.92, 1.65, .66, { sel: ".frame > .org", ratio: 2.5 }),
-    BIENNALE_LOGO(),
     T("Headline", 6, .97, 6, 1.5, { sel: ".frame > .intro", font: "display-italic", size: .298, lh: 1.2, align: "justify", text: INTRO_HEAD }),
     T("Intro text", 6, 2.62, 4, 4.9, { sel: ".intro p", align: "justify", text: INTRO_BODY }),
     T("Links", 12.4, .3, 1.6, .55, { sel: ".meta", parent: "Right column (.side)", size: .218, lh: 1.05, align: "right", text: "instagram\nyoutube" }),
@@ -594,12 +604,11 @@ const KEY = "tp-layout-console-v1";
 let uid = 1;
 const newId = () => "e" + (uid++).toString(36) + Math.random().toString(36).slice(2, 5);
 function withIds(pages) {
-  // layouts saved before the Biennale logo existed: add it to the home page, after the university logo
+  // the logos are on the opening page now, below Enter (2026-11-29): layouts saved before that lose them from
+  // the home page, and get an opening page if they have none
   const home = pages.find(p => p.builtin && (p.kind || p.id) === "home");
-  if (home && !home.els.some(e => e.sel === ".frame > .biennale")) {
-    const at = home.els.findIndex(e => e.sel === ".frame > .org");
-    home.els.splice(at < 0 ? home.els.length : at + 1, 0, BIENNALE_LOGO());
-  }
+  if (home) home.els = home.els.filter(e => e.sel !== ".frame > .org" && e.sel !== ".frame > .biennale");
+  if (!pages.some(p => (p.kind || p.id) === "start")) pages.unshift(START_PAGE());
   // a right column that was deleted comes back; an unnamed container drawn where it was becomes it again
   if (home && !home.els.some(e => e.sel === ".frame > .side")) {
     const redrawn = home.els.find(e => e.type === "area" && !e.sel && Math.abs(e.x - 11) < .6 && Math.abs(e.w - 3) < .6);
@@ -805,6 +814,9 @@ function renderEls() {
     }
     else if (e.type === "image") body = CROSS + `<span class="ph">${esc(e.label)}</span>`;
     else if (e.type === "logo") body = `<img src="${esc(e.src || "../assets/img/anu-logo.png")}" alt="">`;
+    else if (e.type === "text" && e.sel === ".preface__go") {
+      body = `<span class="gobtn">${esc(shownText(e, page()))} <span>→</span></span>`;
+    }
     else if (e.type === "text") {
       body = String(shownText(e, page())).split(/\n\s*\n/).map(t => `<p>${esc(t)}</p>`).join("");
     } else if (e.type === "card") {
@@ -826,7 +838,7 @@ function renderEls() {
         d.appendChild(k);
       });
     }
-    if (e.type === "logo") {
+    if (e.type === "logo" && !START_PARTS.test(e.sel || "")) {
       // the pattern kept clear round it, as js/main.js clears it: out by e.pad, rounded out to the small squares (½ module)
       const pd = e.pad ?? .25, sub = .5, X0 = Math.floor((e.x - pd) / sub) * sub, X1 = Math.ceil((e.x + e.w + pd) / sub) * sub;
       const Y0 = Math.floor((e.y - pd) / sub) * sub, Y1 = Math.ceil((e.y + e.h + pd) / sub) * sub;
@@ -835,6 +847,13 @@ function renderEls() {
       const im = d.querySelector(".body img"), fit = () => {
         const r = im.naturalWidth / im.naturalHeight;
         if (r && (!e.ratio || Math.abs(r - e.ratio) / r > .01)) { e.ratio = r3(r); delete e.ratioText; e.w = r3(e.h * m.uh * r / m.uw); commit(); renderEls(); renderInsp(); }
+      };
+      if (im) { if (im.complete) setTimeout(fit); else im.onload = fit; }
+    }
+    if (e.type === "logo" && START_PARTS.test(e.sel || "")) {   // the opening page's logos also keep the picture's shape
+      const im = d.querySelector(".body img"), fit = () => {
+        const r = im.naturalWidth / im.naturalHeight;
+        if (r && (!e.ratio || Math.abs(r - e.ratio) / r > .01 || Math.abs(e.h - r3(e.w * m.uw / r / m.uh)) > .02)) { e.ratio = r3(r); e.h = r3(e.w * m.uw / r / m.uh); commit(); renderEls(); renderInsp(); }
       };
       if (im) { if (im.complete) setTimeout(fit); else im.onload = fit; }
     }
@@ -912,9 +931,11 @@ function renderRef() {
   $("rLive").hidden = v.ref !== "live"; $("rImage").hidden = v.ref !== "image";
   let key = "", node = null;
   if (v.ref === "live") {
-    key = "live|" + (v.siteGrid ? "?grid" : "") + p.hash + "|" + v.w + "x" + v.h;
+    const isStart = (p.kind || p.id) === "start";
+    key = "live|" + (isStart ? "start|" : "") + (v.siteGrid ? "?grid" : "") + p.hash + "|" + v.w + "x" + v.h;
     if (key !== refKey) {
-      try { sessionStorage.setItem("tp-preface", "1"); } catch (e) {}   // skip the opening text in the preview
+      // skip the opening text in the preview, except on the opening page
+      try { if (isStart) sessionStorage.removeItem("tp-preface"); else sessionStorage.setItem("tp-preface", "1"); } catch (e) {}
       node = document.createElement("iframe");
       node.className = "ref"; node.src = "../index.html" + (v.siteGrid ? "?grid" : "") + p.hash;
       node.style.width = v.w + "px"; node.style.height = v.h + "px"; node.setAttribute("tabindex", "-1");
@@ -963,7 +984,7 @@ function renderInsp() {
   const set = (id, val) => { const el = $(id); if (document.activeElement !== el) el.value = val == null ? "" : val; };
   set("iLabel", e.label); set("iX", r3(e.x)); set("iY", r3(e.y)); set("iW", r3(e.w)); set("iH", r3(e.h));
   $("iRead").innerHTML = spanText(e); $("iLock").checked = !!e.locked;
-  $("iLogoBox").hidden = e.type !== "logo"; if (e.type === "logo") set("iPad", e.pad ?? .25);
+  $("iLogoBox").hidden = e.type !== "logo" || START_PARTS.test(e.sel || ""); if (e.type === "logo") set("iPad", e.pad ?? .25);   // clear space: only where the pattern runs
   $("iTextBox").hidden = e.type !== "text"; $("iCardBox").hidden = e.type !== "card"; $("iPatBox").hidden = !e.tp; $("iBoxNote").hidden = e.type !== "box";
   if (e.type === "text") {
     const b = binding(e, page());
@@ -1343,6 +1364,19 @@ function cssText() {
     const find = sel => p.els.find(o => o.sel === sel && !o.hidden);
     const parentOf = e => e.parent ? p.els.find(o => o.id === e.parent) : null;
     rules.set(`/* page ${p.id} */`, { comment: true, page: p });
+    if (kind === "start") {   // the opening page: its parts leave style.css's column and take their places on the grid
+      add(".preface", ["display: block; padding: 0;"], "Opening page: each part placed below");
+      add(".preface__logos", ["display: contents;"], "the two logos are placed one by one");
+      p.els.forEach(e => {
+        if (!START_PARTS.test(e.sel || "")) { notes.push(`${p.name} · ${where(e)} — only the opening page's own parts are written`); return; }
+        if (e.hidden) { add(e.sel, ["display: none;"], where(e) + " (hidden)"); return; }
+        const d = [`position: absolute; margin: 0; max-width: none;`, ...box(e, null, false)];
+        if (e.sel === ".preface__go") d.splice(d.findIndex(x => x.startsWith("width:")), 1, `font-size: calc(${fmt(e.size)} * var(--u));`);   // the button keeps its own face and frame, and its own width
+        else if (e.type === "text") d.push(...typeDecl(e));
+        add(e.sel, d, where(e));
+      });
+      return;
+    }
     p.els.forEach(e => {
       if (e.hidden) {   // a hidden item is hidden on the site too
         if (e.type === "box" && e.item) add(S_(`.panel > .box[data-key="${e.item}"]`), ["display: none;"], where(e) + " (hidden)");
@@ -1534,6 +1568,11 @@ function binding(e, p) {
     get: d => d.sections.map(x => x.label).join("\n"),
     put: (d, v) => v.split("\n").map(x => x.trim().replace(/\.$/, "")).filter(Boolean).forEach((l, i) => { if (d.sections[i]) d.sections[i].label = l; }),
     shown: v => v.split("\n").map(x => x.trim() ? x.trim().replace(/\.$/, "") : x).join("\n") };
+  if (s === ".preface__lead") return { where: "Opening text → first line", get: d => (d.preface || {}).lead || "", put: (d, v) => { d.preface = d.preface || {}; d.preface.lead = v.trim(); } };
+  if (s === ".preface__text") return { where: "Opening text → paragraphs",
+    get: d => ((d.preface || {}).paragraphs || []).join("\n\n"), put: (d, v) => { d.preface = d.preface || {}; d.preface.paragraphs = paras(v); } };
+  if (s === ".preface__go") return { where: "Opening text → button label", get: d => (d.preface || {}).button || "Enter",
+    put: (d, v) => { d.preface = d.preface || {}; d.preface.button = v.trim() || "Enter"; }, shown: v => v };
   const id = (p.hash || "").replace(/^#/, ""), sec = d => d.sections.find(x => x.id === id);
   if (!id) return null;
   if (/\.phead h2$|^\.feat__title$/.test(s)) return { where: "Section “" + id + "” → heading",

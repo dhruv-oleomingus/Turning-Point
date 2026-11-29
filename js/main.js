@@ -27,6 +27,7 @@
         titleEl = $("#title"), introEl = $("#intro"),
         navEl = $("#nav"), navList = $("#navList"), panel = $("#panel"), metaEl = $("#meta"),
         orgEl = $("#org"), markEl = $("#mark"),
+        // the logos now sit on the opening page (below Enter); if they come back to the main page, the pattern clears round them
         logoEls = [orgEl, $("#biennale")].filter(Boolean);
 
   const mqMobile = matchMedia("(max-width: 820px)");
@@ -1393,10 +1394,17 @@
     const el = document.createElement("div");
     el.className = "preface"; el.id = "preface";
     el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Introduction");
-    const paras = (pre.paragraphs || []).filter(Boolean);
-    el.innerHTML = `<div class="preface__body">` + (pre.lead ? `<p class="preface__lead">${pre.lead}</p>` : "") +
-      paras.map((p, i) => `<p style="--p:${i + 1}">${p}</p>`).join("") +
-      `<button class="preface__go" type="button" style="--p:${paras.length + 1}">${pre.button || "Enter"} <span class="arrow">→</span></button></div>` +
+    const paras = (pre.paragraphs || []).flatMap(p => String(p || "").split(/\n\s*\n/)).map(p => p.trim()).filter(Boolean);   // a blank line starts a new paragraph
+    // its parts: each placed on the grid by the layout editor ("Opening page", css/layout.css), or in a column
+    // as style.css lays them out. The two logos sit below the Enter button (they are not on the main page).
+    const n = paras.length;
+    el.innerHTML = (pre.lead ? `<p class="preface__lead">${pre.lead}</p>` : "") +
+      `<div class="preface__text">` + paras.map((p, i) => `<p style="--p:${i + 1}">${p}</p>`).join("") + `</div>` +
+      `<button class="preface__go" type="button" style="--p:${n + 1}">${pre.button || "Enter"} <span class="arrow">→</span></button>` +
+      `<div class="preface__logos">` +
+      `<span class="preface__org" style="--p:${n + 2}"><img src="assets/img/anu-logo.png" alt="Anant National University" width="560" height="224"></span>` +
+      `<span class="preface__biennale" style="--p:${n + 2.5}"><img src="assets/img/india-biennale-logo.png?v=3" alt="The India Biennale '26 — Art, Architecture, Design. Government of India, Ministry of Culture" width="1459" height="1005"></span>` +
+      `</div>` +
       // the exit: the text is eaten away along a reaction-diffusion pattern (assets/img/dissolve.png:
       // an alpha map; the text survives where it is above a threshold that climbs from 0 to 1)
       `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="dissolve" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">` +
@@ -1411,9 +1419,9 @@
       // the pattern starts growing underneath at once, and the text dissolves into it
       el.classList.add("is-leaving");
       begin();
-      const body = el.querySelector(".preface__body"), fn = el.querySelector("feFuncA");
+      const parts = el.querySelectorAll(".preface__lead, .preface__text, .preface__go, .preface__org, .preface__biennale"), fn = el.querySelector("feFuncA");
       if (reduced || !fn) { el.remove(); return; }
-      body.style.filter = "url(#dissolve)";
+      parts.forEach(q => { q.style.filter = "url(#dissolve)"; });
       const t0 = performance.now(), DUR = T(250);   // the opening text dissolves quickly (½ s at --speed .5; it was 3 s)
       (function step(now) {
         const k = Math.min(1, (now - t0) / DUR), th = k * k * (3 - 2 * k) * 1.04 - .02;
