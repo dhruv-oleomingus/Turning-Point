@@ -248,7 +248,7 @@
   <button class="btn small" id="redo" title="Redo (Ctrl+Shift+Z)">↷</button>
   <span class="status" id="status"></span>
   <button class="btn" id="exportBtn">Export</button>
-  <button class="btn primary" id="saveBtn" title="Write css/layout.css, js/postcard.js and admin/layout.json into the site folder">Save to site</button>
+  <button class="btn primary" id="saveBtn" title="Write css/layout.css, js/postcard.js and admin/layout.json into the site folder (Shift-click to choose the folder again)">Save to site</button>
   <a class="btn" href="index.html" title="The content editor">Editor ↗</a>
 </header>
 
@@ -1760,7 +1760,17 @@ function download(name, text, type) {
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1500);
 }
-async function saveToSite() {
+// is this folder the copy of the site this page is served from? (compares css/style.css, which servers don't rewrite)
+async function servedFrom(dir) {
+  try {
+    const served = await fetch("../css/style.css", { cache: "no-store" }).then(r => r.ok ? r.text() : null);
+    if (served == null) return true;   // can't tell: don't stand in the way
+    const local = await (await (await (await dir.getDirectoryHandle("css")).getFileHandle("style.css")).getFile()).text();
+    return served.replace(/\r\n/g, "\n") === local.replace(/\r\n/g, "\n");
+  } catch (e) { return true; }
+}
+async function saveToSite(ev) {
+  const forget = !!(ev && ev.shiftKey);
   const stamp = Date.now(), prev = S.savedAt; S.savedAt = stamp;
   const css = cssText(), json = jsonText();
   if (!window.showDirectoryPicker) {
@@ -1772,21 +1782,33 @@ async function saveToSite() {
   }
   try {
     let dir = null;
-    try { dir = await idb("readonly", st => st.get("dir")); } catch (e) {}
-    if (dir && (await dir.requestPermission({ mode: "readwrite" })) !== "granted") dir = null;
-    if (!dir) {
-      toast("Choose the site folder — the one with index.html in it");
+    // Shift-click (or no folder remembered yet): choose the folder again
+    if (!forget) { try { dir = await idb("readonly", st => st.get("dir")); } catch (e) {} }
+    if (dir) {
+      if ((await dir.queryPermission({ mode: "readwrite" })) !== "granted") toast(`Allow editing “${dir.name}” in the browser's prompt (by the address bar) to save`);
+      if ((await dir.requestPermission({ mode: "readwrite" })) !== "granted") { S.savedAt = prev; toast(`Not saved: the browser wasn't allowed to edit “${dir.name}”. Click Save to site again and choose Allow (or Shift-click it to pick the folder again)`); return; }
+    } else {
+      toast("Choose the site folder — the one this console is served from, with index.html in it");
       dir = await window.showDirectoryPicker({ id: "tp-site", mode: "readwrite" });
     }
+    toast(`Saving to “${dir.name}”…`);
     let idx = "";
     try { idx = await (await (await dir.getFileHandle("index.html")).getFile()).text(); await dir.getDirectoryHandle("css"); }
     catch (e) { try { await idb("readwrite", st => st.delete("dir")); } catch (_) {} S.savedAt = prev; toast("That isn't the site folder — choose the one with index.html and css/ in it"); return; }
+    // the folder must be the copy of the site this page comes from, or the changes land somewhere the site never reads
+    if (!(await servedFrom(dir))) {
+      try { await idb("readwrite", st => st.delete("dir")); } catch (_) {}
+      S.savedAt = prev;
+      toast(`Not saved: “${dir.name}” is another copy of the site, not the one this console is served from. Click Save to site again and choose the folder this page comes from`);
+      return;
+    }
     try { await idb("readwrite", st => st.put(dir, "dir")); } catch (e) {}
-    let nText = 0, textErr = "";
-    try { nText = await pushText(dir); } catch (e) { textErr = e && e.message || String(e); }
+    save();   // this browser's copy first: a live-reloading server may reload the page as soon as a file changes
     await writeFile(dir, ["css", "layout.css"], cssText());
     await writeFile(dir, ["admin", "layout.json"], jsonText());
     await writeFile(dir, ["js", "postcard.js"], pcText());
+    let nText = 0, textErr = "";
+    try { nText = await pushText(dir); } catch (e) { textErr = e && e.message || String(e); }   // last: a .js change reloads a live-reloading page
     if (textErr) { save(); setStatus(); render(); toast("Layout saved, but js/content.js couldn't be updated: " + textErr); return; }
     render();
     save(); setStatus();
@@ -1800,7 +1822,7 @@ async function saveToSite() {
   }
 }
 $("saveBtn").addEventListener("click", saveToSite);
-document.addEventListener("keydown", ev => { if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "s") { ev.preventDefault(); saveToSite(); } });
+document.addEventListener("keydown", ev => { if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "s") { ev.preventDefault(); saveToSite(ev); } });
 
 // the layout saved with the site (admin/layout.json) is loaded when it is newer than this browser's work
 function loadData(d) {
