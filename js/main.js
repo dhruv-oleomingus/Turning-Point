@@ -1399,10 +1399,11 @@
     ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1200))]) : Promise.resolve();
 
   // The opening text comes before everything: no pattern, no title, until Enter.
-  // It is skipped on deep links (#explore …) and once seen in this browser tab.
+  // It is skipped on deep links (#explore …) and once seen in this browser tab (?opening shows it anyway).
   const pre = SITE.preface;
   let seen = false;
   try { seen = sessionStorage.getItem("tp-preface") === "1"; } catch (e) {}
+  if (/[?&]opening\b/.test(location.search)) seen = false;   // …/index.html?opening shows it again, however often it was seen
   if (pre && (pre.lead || (pre.paragraphs || []).length) && !startHash && !seen) {
     const el = document.createElement("div");
     el.className = "preface"; el.id = "preface";

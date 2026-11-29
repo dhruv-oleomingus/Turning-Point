@@ -1790,6 +1790,7 @@ async function saveToSite() {
     if (textErr) { save(); setStatus(); render(); toast("Layout saved, but js/content.js couldn't be updated: " + textErr); return; }
     render();
     save(); setStatus();
+    refKey = ""; renderRef();   // the live page underneath reloads, so it shows what was just saved
     const words = nText ? ` — and ${nText} text change${nText > 1 ? "s" : ""} in js/content.js` : "";
     toast(idx.includes("css/layout.css") ? "Saved" + (dir.name ? " to " + dir.name : "") + words + " — reload the site to see it" : "Saved — but index.html doesn't load css/layout.css yet");
   } catch (e) {
