@@ -6,13 +6,16 @@
   <title>Confluence — Turning Point</title>
   <link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../shared/explore.css?v=20261126b">
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
   <style>
     /* Confluence: a reaction–diffusion pattern cut into a sheet; peel its pieces away and a picture shows
        through the holes, its layers sliding against each other as the pointer moves.
-       peel.js draws the sheet, art.js the picture behind it; the art itself is in ./art/ (art.json, README.md). */
+       peel.js draws the sheet; behind it, diorama.js draws the 3D diorama (or art.js the flat layers); the art
+       itself is in ./art/ (art.json, README.md). */
     html, body { background: var(--surround); overflow: hidden; }
     #work { background: #1d356f; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
     #work canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    #work canvas[hidden] { display: none; }
     #work .xhint { position: absolute; inset: auto 0 6%; display: block; text-align: center; color: #5d5853; opacity: 0; transition: opacity 1.2s var(--ease); }
     #work .xhint.is-on { opacity: 1; }
     .xtools button { color: #2a2622; }   /* dark ink on the grey round the frame */
@@ -39,6 +42,7 @@
 
   <main id="work">
     <canvas id="art" aria-hidden="true"></canvas>
+    <canvas id="dio" aria-hidden="true" hidden></canvas>
     <canvas id="sheet" aria-label="A reaction–diffusion pattern on a sheet. Drag a shape to peel it away."></canvas>
     <p class="xhint" id="hint">drag a shape to peel it</p>
   </main>
@@ -49,20 +53,30 @@
 
   <script src="../shared/explore.js?v=20261126a"></script>
   <script src="../../js/rd.js?v=20261125f"></script>
-  <script src="art.js?v=20261129b"></script>
-  <script src="peel.js?v=20261129b"></script>
+  <script src="art.js?v=20261130a"></script>
+  <script src="peel.js?v=20261130a"></script>
   <script src="../../js/postcard.js?v=20261126a"></script>
   <script src="../shared/postcard.js?v=20261126b"></script>
   <script>
   (async function () {
     "use strict";
     const $ = id => document.getElementById(id);
-    const work = $("work"), artC = $("art"), sheetC = $("sheet"), hint = $("hint"), anew = $("anew");
+    const work = $("work"), artC = $("art"), dioC = $("dio"), sheetC = $("sheet"), hint = $("hint"), anew = $("anew");
     const ag = artC.getContext("2d");
 
     // the art: art/art.json lists the sheet's images and the picture's layers
     let manifest = { surface: null, pieces: null, layers: [] };
     try { manifest = await TPArt.load("art/art.json"); } catch (e) { console.warn(e); }
+    // a diorama from Blender, if there is one (else the flat layers)
+    let dio = null;
+    if (manifest.diorama) {
+      try {
+        const mod = await import("./diorama.js?v=20261130a");
+        dio = await mod.create(dioC, manifest.diorama);
+        dioC.hidden = false; artC.hidden = true;
+        work.style.background = manifest.diorama.background || "#2b2f3a";
+      } catch (e) { console.warn("Confluence: the diorama didn't load — showing the flat layers", e); dio = null; }
+    }
 
     const sheet = TPPeel.create(sheetC, {
       surface: manifest.surface, pieces: manifest.pieces,
@@ -82,7 +96,7 @@
         fw = r.w; fh = r.h;
         const dpr = Math.min(devicePixelRatio || 1, 2);
         artC.width = Math.round(fw * dpr); artC.height = Math.round(fh * dpr);
-        art = TPArt.build(manifest, fw, fh, paint);
+        if (dio) dio.layout(fw, fh); else art = TPArt.build(manifest, fw, fh, paint);
         if (sheet.ok) sheet.layout(fw, fh);
         paint();
       }
@@ -91,7 +105,7 @@
     // the pointer: the picture's layers follow it, eased (−1 … 1 across the frame)
     const P = { x: 0, y: 0, tx: 0, ty: 0 };
     let raf = 0;
-    function paint() { if (art) art.draw(ag, P.x, P.y); }
+    function paint() { if (dio) dio.draw(P.x, P.y); else if (art) art.draw(ag, P.x, P.y); }
     function loop() {
       raf = 0;
       P.x += (P.tx - P.x) * .12; P.y += (P.ty - P.y) * .12;
@@ -131,7 +145,7 @@
       const s = 1800 / Math.max(fw, fh), w = Math.round(fw * s), h = Math.round(fh * s);
       const out = document.createElement("canvas"); out.width = w; out.height = h;
       const g = out.getContext("2d");
-      art.draw(g, P.x, P.y);
+      if (dio) { dio.draw(P.x, P.y); g.drawImage(dioC, 0, 0, w, h); } else art.draw(g, P.x, P.y);
       g.drawImage(sheetC, 0, 0, w, h);
       return out;
     }

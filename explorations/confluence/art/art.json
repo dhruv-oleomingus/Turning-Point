@@ -2,13 +2,22 @@
   "frame": [2400, 1600],
   "surface": "surface.jpg",
   "pieces": "pieces.jpg",
+  "diorama": {
+    "src": "diorama.glb",
+    "view": "fill",
+    "zoom": 1,
+    "pan": 1.6,
+    "lift": 0.5,
+    "pivot": 1,
+    "background": "#2b2f3a"
+  },
   "layers": [
-    { "src": "01-sky.jpg",     "depth": 0.02 },
-    { "src": "02-far.png",     "depth": 0.07 },
-    { "src": "03-tomb.png",    "depth": 0.13 },
-    { "src": "04-rivers.png",  "depth": 0.2 },
+    { "src": "01-sky.jpg", "depth": 0.02 },
+    { "src": "02-far.png", "depth": 0.07 },
+    { "src": "03-tomb.png", "depth": 0.13 },
+    { "src": "04-rivers.png", "depth": 0.2 },
     { "src": "05-columns.png", "depth": 0.3 },
-    { "src": "06-trees.png",   "depth": 0.42 },
-    { "src": "07-reeds.png",   "depth": 0.58 }
+    { "src": "06-trees.png", "depth": 0.42 },
+    { "src": "07-reeds.png", "depth": 0.58 }
   ]
 }

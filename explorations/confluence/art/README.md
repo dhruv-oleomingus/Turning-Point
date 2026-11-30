@@ -18,7 +18,33 @@ The frame is 3 : 2 (2 : 3 on phones). Paint for **2400 × 1600**; anything else 
 
 The underside of a peeled shape is always chrome.
 
-## The picture behind: `layers`
+## The picture behind, in 3D: `diorama`
+
+If `art.json` names a `diorama`, it is drawn instead of the flat layers (they stay as the
+fallback, if it can't load). It is a glTF file exported from Blender — images cut out and
+extruded, collaged in 3D — seen through the camera saved with it.
+
+- **`src`** — the `.glb` file.
+- **`view`** — `"fill"`: the camera turns to the middle of the diorama and closes in until
+  the diorama fills the frame; `"camera"`: exactly as the Blender camera frames it.
+- **`zoom`** — closer (more than 1) or further (less than 1) than that.
+- **`pan`** — how far the camera moves sideways, either way, as the pointer crosses the
+  frame (in Blender units; your camera animation sweeps about 0.55 either way). It keeps
+  looking at the middle of the diorama, so near pieces sweep one way and far ones the other.
+- **`lift`** — the same, up and down.
+- **`pivot`** — how deep the point it keeps looking at sits, as a share of the distance to
+  the middle of the diorama (1 = the middle; less brings the still point nearer).
+- **`background`** — the colour behind the diorama, where nothing is.
+
+To export from Blender: **File → Export → glTF 2.0**, Format **glTF Binary (.glb)**;
+under Include tick **Cameras** (and Visible Objects); under Data → Material → Images
+choose **WebP** (small files); untick Animation. Put the camera where the view should rest
+(the middle of its sweep) before exporting. Save it here as `diorama.glb`.
+
+Images are drawn as they are, unlit; transparent parts of an image are cut away.
+Delete the `diorama` entry to go back to the flat layers.
+
+## The picture behind, flat: `layers`
 
 Listed back to front. Each layer is a PNG, transparent round its shapes (the back one can
 be a JPG). It slides sideways as the pointer moves, by its **`depth`**: the share of the

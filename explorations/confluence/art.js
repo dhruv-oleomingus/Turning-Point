@@ -7,6 +7,9 @@
    aggressive parallax that makes the scraps seen through the holes swim
    against each other. Placeholders are there now; replace them with art.
 
+   If art.json names a "diorama" (a glTF from Blender), diorama.js draws that
+   instead, and these layers are only the fallback.
+
    TPArt.load(url) → Promise of the manifest (art.json, its paths resolved)
    TPArt.build(manifest, w, h, onChange) → { draw(ctx, mx, my) }   mx, my: pointer, −1 … 1
    ===================================================================== */
@@ -22,7 +25,8 @@ window.TPArt = (function () {
     return {
       frame: m.frame || [2400, 1600],
       surface: abs(m.surface), pieces: abs(m.pieces),
-      layers: (m.layers || []).map(L => ({ src: abs(L.src), depth: Number(L.depth) || 0 }))
+      layers: (m.layers || []).map(L => ({ src: abs(L.src), depth: Number(L.depth) || 0 })),
+      diorama: m.diorama && m.diorama.src ? Object.assign({}, m.diorama, { src: abs(m.diorama.src) }) : null
     };
   }
 

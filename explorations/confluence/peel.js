@@ -17,12 +17,12 @@
    ===================================================================== */
 window.TPPeel = (function () {
   "use strict";
-  const LONG = 200;          // simulation cells across the frame's long side (more = a denser, finer pattern)
+  const LONG = 300;          // simulation cells across the frame's long side (more = a denser, finer pattern; 300 ≈ the laser-cut pattern)
   const STEPS = 5200;        // how long the pattern grows
   const GROW_PER_FRAME = 80; // so you see it grow
-  const DOT_BIAS = -.15, ANISO = .7;   // towards tendrils (−1 lines … +1 dots), and how strongly they run one way
+  const DOT_BIAS = -.25, ANISO = .3;   // towards tendrils (−1 lines … +1 dots), and how strongly they run one way (low: they meander)
   const THRESH = .18;        // where a shape's edge is drawn (lower = fatter tendrils, more of the sheet cut away)
-  const PIECE = 260;         // tendrils longer than this (cells) are cut into pieces of about this size
+  const PIECE = 600;         // tendrils longer than this (cells) are cut into pieces of about this size
   const KEEP = .3;           // let go with more than this share of a shape lifted, and it comes away
   const B_SCALE = 2;         // the pattern's B (≈ 0 … .5) × this, stored 0 … 1
 
