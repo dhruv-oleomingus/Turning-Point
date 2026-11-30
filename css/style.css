@@ -719,6 +719,8 @@ figcaption .fig { font-family: var(--serif); font-style: italic; font-size: 1.25
   .preface { display: flex; flex-direction: column; justify-content: center; padding: calc(var(--m) * 2.2) var(--m) calc(var(--m) * 2); }
   .preface > * { max-width: none; }
   .preface__go { align-self: flex-start; }
+  .preface__org { width: 156px; }        /* the logos 30% larger on phones (120 → 156, 96 → 125) */
+  .preface__biennale { width: 125px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .preface p, .preface__go, .preface__org, .preface__biennale { transition: none; }
