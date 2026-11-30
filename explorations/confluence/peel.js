@@ -21,11 +21,14 @@ window.TPPeel = (function () {
   const STEPS = 5200;        // how long the pattern grows
   const GROW_PER_FRAME = 80; // so you see it grow
   const DOT_BIAS = -.25, ANISO = .3;   // towards tendrils (−1 lines … +1 dots), and how strongly they run one way (low: they meander)
-  const THRESH = .18;        // where a shape's edge is drawn (lower = fatter tendrils, more of the sheet cut away)
+  const THRESH = .075;       // where a shape's edge is drawn (lower = fatter tendrils, thinner paper between them)
+  const STICK = .055;        // a sticky peel: the fold follows the pointer at most this far per second (share of the frame's width) …
+  const SLIP = .55;          // … catching and slipping as it goes (0: smooth, 1: stops dead now and then)
+  const SETTLE = 900;        // ms a piece let go too soon takes to lie back down
   const PIECE = 0;           // tendrils longer than this (cells) are cut into pieces of about this size; 0: left whole, however long
   const FALL = 3.2;          // how fast a peeled piece falls (frame heights per second²)
   const KEEP = .3;           // let go with more than this share of a shape lifted, and it comes away —
-  const KEEP_CELLS = 140;    // or this many cells of it (a long tendril needn't be pulled a third of its length)
+  const KEEP_CELLS = 280;    // or this many cells of it (a long tendril needn't be pulled a third of its length)
   const B_SCALE = 2;         // the pattern's B (≈ 0 … .5) × this, stored 0 … 1
 
   const VS = `#version 300 es
@@ -326,13 +329,13 @@ window.TPPeel = (function () {
 
     function down(x, y) {
       const id = shapeAt(x, y); if (!id || peel) return false;
-      peel = { id, G: { x, y }, P: { x, y }, u: { x: 1, y: 0 }, L: 0, R: 0, F: { x, y }, phase: "hand", fly: { x: 0, y: 0 }, fa: 1, spin: 0, piv: { x, y } };
+      peel = { id, G: { x, y }, P: { x, y }, T: { x, y }, last: 0, u: { x: 1, y: 0 }, L: 0, R: 0, F: { x, y }, phase: "hand", fly: { x: 0, y: 0 }, fa: 1, spin: 0, piv: { x, y } };
       setFold(peel); dirty = true; kick();
       return true;
     }
     function move(x, y) {
       ptr = { x, y };
-      if (peel && peel.phase === "hand") { peel.P = { x, y }; setFold(peel); }
+      if (peel && peel.phase === "hand") peel.T = { x, y };   // the fold creeps after it (tick)
       else { const h = shapeAt(x, y); if (h !== hover) hover = h; canvas.style.cursor = h ? "grab" : ""; }
       dirty = true; kick();
     }
@@ -365,8 +368,19 @@ window.TPPeel = (function () {
         pe.spin = pe.turn * (s * .9 + s * s * .6);
         if (pe.piv.y + pe.fly.y - pe.rad > fh + 10 || s > 4) { gone[pe.id] = 1; uploadGone(); peel = null; opts.onPeel && opts.onPeel(); }
         dirty = true; again = true;
+      } else if (peel && peel.phase === "hand") {
+        // the glue holds: the peel creeps towards the pointer, catching and slipping, never faster than STICK
+        const pe = peel, dt = pe.last ? Math.min(.05, (now - pe.last) / 1000) : 0; pe.last = now;
+        const dx = pe.T.x - pe.P.x, dy = pe.T.y - pe.P.y, gap = Math.hypot(dx, dy);
+        if (gap > .3 && dt) {
+          const grip = 1 - SLIP * (.5 + .5 * Math.sin(now / 140 + Math.sin(now / 53) * 2));
+          const step = Math.min(gap, STICK * fw * dt * grip, gap * (1 - Math.exp(-6 * dt)) + .2);
+          pe.P = { x: pe.P.x + dx / gap * step, y: pe.P.y + dy / gap * step }; setFold(pe);
+          dirty = true;
+        }
+        again = true;
       } else if (peel && peel.phase !== "hand") {
-        const pe = peel, dur = 260, t = Math.min(1, (now - pe.t0) / dur), e = easeOut(t);
+        const pe = peel, dur = SETTLE, t = Math.min(1, (now - pe.t0) / dur), e = easeOut(t);
         const L = lerp(pe.from, pe.to, e);
         pe.P = { x: pe.G.x + pe.u.x * L, y: pe.G.y + pe.u.y * L }; setFold(pe);
         if (t >= 1) {
