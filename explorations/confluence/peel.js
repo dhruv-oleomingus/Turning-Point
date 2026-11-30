@@ -2,11 +2,11 @@
    explorations/confluence/peel.js — the surface you peel.
    A reaction–diffusion pattern grows on a sheet (js/rd.js, tuned towards
    tendrils). Once grown, the tendrils are cut into pieces a hand can take —
-   a thin slit where one piece ends and the next begins — and each piece is
+   or, with PIECE = 0, left whole, as long as they grow — and each piece is
    cut from the sheet's art (art/art.json: "pieces", or the "surface" itself):
    drag one and it peels up after the
    pointer — curling over a little cylinder at the fold, its underside
-   chrome — and, let go far enough, comes away, leaving a hole through which
+   chrome — and, let go far enough, comes away and falls out of the frame, leaving a hole through which
    the picture behind (art.js) shows. Not far enough, it settles back.
 
    The peel is drawn in one pass of a fragment shader: for each pixel, which
@@ -22,8 +22,10 @@ window.TPPeel = (function () {
   const GROW_PER_FRAME = 80; // so you see it grow
   const DOT_BIAS = -.25, ANISO = .3;   // towards tendrils (−1 lines … +1 dots), and how strongly they run one way (low: they meander)
   const THRESH = .18;        // where a shape's edge is drawn (lower = fatter tendrils, more of the sheet cut away)
-  const PIECE = 600;         // tendrils longer than this (cells) are cut into pieces of about this size
-  const KEEP = .3;           // let go with more than this share of a shape lifted, and it comes away
+  const PIECE = 0;           // tendrils longer than this (cells) are cut into pieces of about this size; 0: left whole, however long
+  const FALL = 3.2;          // how fast a peeled piece falls (frame heights per second²)
+  const KEEP = .3;           // let go with more than this share of a shape lifted, and it comes away —
+  const KEEP_CELLS = 140;    // or this many cells of it (a long tendril needn't be pulled a third of its length)
   const B_SCALE = 2;         // the pattern's B (≈ 0 … .5) × this, stored 0 … 1
 
   const VS = `#version 300 es
@@ -39,7 +41,7 @@ window.TPPeel = (function () {
   uniform vec4 uGM; uniform vec4 uPM;   // where each image lies: left, top, width, height (frame css px, covering it)
   uniform vec2 uRes; uniform float uDpr; uniform vec2 uSize;   // canvas px; css px per device px; frame css px
   uniform vec2 uGrid; uniform float uCell; uniform float uThr;
-  uniform int uPid; uniform vec2 uF; uniform vec2 uU; uniform float uR; uniform vec2 uFly; uniform float uFA;
+  uniform int uPid; uniform vec2 uF; uniform vec2 uU; uniform float uR; uniform vec2 uFly; uniform float uFA; uniform float uSpin; uniform vec2 uPiv; uniform float uDet;   // uDet 1: it has come away, the part still flat comes with it
   uniform int uHover; uniform vec2 uPtr; uniform float uGrown;
   out vec4 o;
   const float PI = 3.14159265;
@@ -56,7 +58,7 @@ window.TPPeel = (function () {
   // is the sheet open here (a shape peeled away, or lifted by the peel in hand)?
   float holeAt(vec2 p){
     int id = labAt(p); if (id <= 0) return 0.0;
-    bool lifted = gone(id) || (id == uPid && dot(p - uF, uU) < 0.0);
+    bool lifted = gone(id) || (id == uPid && (uDet > .5 || dot(p - uF, uU) < 0.0));
     return lifted ? ins(bAt(p)) : 0.0;
   }
   // a point of the shape in hand
@@ -85,6 +87,7 @@ window.TPPeel = (function () {
     col = vec3(0.0);
     if (uPid < 0) return 0.0;
     q -= uFly;
+    if (uSpin != 0.0) { vec2 d = q - uPiv; float c = cos(uSpin), s = sin(uSpin); q = uPiv + vec2(c * d.x + s * d.y, -s * d.x + c * d.y); }   // turning as it falls
     float t = dot(q - uF, uU), m;
     vec2 p;
     if (t >= 0.0) {                                   // flipped over, lying flat beyond the fold: its chrome underside up
@@ -98,6 +101,7 @@ window.TPPeel = (function () {
       th = asin(s); a = uR * th; p = q - (t + a) * uU; m = mem(p);                      // rising into the curl: the foil's face, turning from the light
       if (m > 0.0) { col = foil(p) * (.55 + .45 * cos(th)); return m * uFA; }
     }
+    if (uDet > .5 && t >= 0.0) { p = q; m = mem(p); if (m > 0.0) { col = foil(p); return m * uFA; } }   // the rest of it, never lifted, falling with it
     return 0.0;
   }
   float flapHere(vec2 q){ vec3 c; return flapAt(q, c); }
@@ -149,7 +153,7 @@ window.TPPeel = (function () {
     if (!vs || !fs) return api;
     const prog = gl.createProgram(); gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.bindAttribLocation(prog, 0, "aPos"); gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.warn(gl.getProgramInfoLog(prog)); return api; }
-    const U = {}; ["uB", "uLab", "uGone", "uGround", "uPieces", "uGM", "uPM", "uRes", "uDpr", "uSize", "uGrid", "uCell", "uThr", "uPid", "uF", "uU", "uR", "uFly", "uFA", "uHover", "uPtr", "uGrown"].forEach(n => U[n] = gl.getUniformLocation(prog, n));
+    const U = {}; ["uB", "uLab", "uGone", "uGround", "uPieces", "uGM", "uPM", "uRes", "uDpr", "uSize", "uGrid", "uCell", "uThr", "uPid", "uF", "uU", "uR", "uFly", "uFA", "uSpin", "uPiv", "uDet", "uHover", "uPtr", "uGrown"].forEach(n => U[n] = gl.getUniformLocation(prog, n));
     const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
     const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
@@ -175,7 +179,7 @@ window.TPPeel = (function () {
     let W = 0, H = 0, fw = 0, fh = 0, cell = 1, dpr = 1;
     let Bv = null, lab = null, labD = null, cells = [], gone = new Uint8Array(65536), nLab = 0;
     let growing = false, grown = 0, frame = 0;
-    let peel = null;                 // { id, G, P, L, u, R, F, phase: "hand" | "finish" | "back" | "fly", t0, from, to, fly, fa }
+    let peel = null;                 // { id, G, P, L, u, R, F, phase: "hand" | "back" | "fall", t0, from, to, fly, fa }
     let hover = 0, ptr = { x: 0, y: 0 }, dirty = true, raf = 0;
     const R0 = () => Math.max(9, Math.min(24, cell * 2.6));
 
@@ -207,7 +211,7 @@ window.TPPeel = (function () {
       find4();
       let cut = false;
       for (let c = 1; c <= nLab; c++) {
-        const list = cells[c]; if (list.length <= PIECE * 1.3) continue;
+        const list = cells[c]; if (!PIECE || list.length <= PIECE * 1.3) continue;
         const k = Math.ceil(list.length / PIECE), seeds = [list[(Math.random() * list.length) | 0]], md = new Float32Array(list.length).fill(1e9);
         while (seeds.length < k) {   // each next seed as far as can be from those already placed
           const sd = seeds[seeds.length - 1], sx = sd % W, sy = (sd / W) | 0; let bi = 0, bd = -1;
@@ -303,17 +307,26 @@ window.TPPeel = (function () {
       const list = cells[pe.id]; if (!list) return 0;
       let n = 0;
       for (const k of list) { const x = (k % W + .5) * cell, y = (((k / W) | 0) + .5) * cell; if ((x - pe.F.x) * pe.u.x + (y - pe.F.y) * pe.u.y < 0) n++; }
-      return n / list.length;
+      return { share: n / list.length, n };
     }
-    function reach(pe) {   // how far the pointer must travel for the whole shape to be over the fold
-      let m = 0;
-      for (const k of cells[pe.id]) { const x = (k % W + .5) * cell, y = (((k / W) | 0) + .5) * cell; m = Math.max(m, (x - pe.G.x) * pe.u.x + (y - pe.G.y) * pe.u.y); }
-      return 2 * m + Math.PI * R0() + 2 * cell;
+    // where the flipped piece lies (its middle, and how far it reaches from there), and how it sets off falling
+    function fallFrom(pe) {
+      let sx = 0, sy = 0, n = 0;
+      const pts = [];
+      for (const k of cells[pe.id]) {
+        const x = (k % W + .5) * cell, y = (((k / W) | 0) + .5) * cell, a = (pe.F.x - x) * pe.u.x + (pe.F.y - y) * pe.u.y;
+        const d = a <= 0 ? 0 : a >= Math.PI * pe.R ? 2 * a - Math.PI * pe.R : a - pe.R * Math.sin(a / Math.max(pe.R, 1e-3));   // where it lies now
+        const fx = x + pe.u.x * d, fy = y + pe.u.y * d; pts.push(fx, fy); sx += fx; sy += fy; n++;
+      }
+      pe.piv = { x: sx / n, y: sy / n }; pe.rad = 0;
+      for (let i = 0; i < pts.length; i += 2) pe.rad = Math.max(pe.rad, Math.hypot(pts[i] - pe.piv.x, pts[i + 1] - pe.piv.y));
+      pe.phase = "fall"; pe.drift = pe.u.x * fw * .18; pe.pop = fh * .14 + Math.max(0, -pe.u.y) * fh * .25;
+      pe.turn = (pe.u.x >= 0 ? 1 : -1) * (.5 + Math.random() * .7);
     }
 
     function down(x, y) {
       const id = shapeAt(x, y); if (!id || peel) return false;
-      peel = { id, G: { x, y }, P: { x, y }, u: { x: 1, y: 0 }, L: 0, R: 0, F: { x, y }, phase: "hand", fly: { x: 0, y: 0 }, fa: 1 };
+      peel = { id, G: { x, y }, P: { x, y }, u: { x: 1, y: 0 }, L: 0, R: 0, F: { x, y }, phase: "hand", fly: { x: 0, y: 0 }, fa: 1, spin: 0, piv: { x, y } };
       setFold(peel); dirty = true; kick();
       return true;
     }
@@ -325,8 +338,11 @@ window.TPPeel = (function () {
     }
     function up() {
       if (!peel || peel.phase !== "hand") return;
-      const share = liftedShare(peel), now = performance.now();
-      if (peel.L > 4 && share >= KEEP) { peel.phase = "finish"; peel.t0 = now; peel.from = peel.L; peel.to = reach(peel); }
+      const lift = liftedShare(peel), now = performance.now();
+      if (peel.L > 4 && (lift.share >= KEEP || lift.n >= KEEP_CELLS)) {
+        // it comes away there and then — the curl still in it — and falls out of the frame
+        fallFrom(peel); peel.t0 = now;
+      }
       else { peel.phase = "back"; peel.t0 = now; peel.from = peel.L; peel.to = 0; }
       kick();
     }
@@ -342,19 +358,19 @@ window.TPPeel = (function () {
         if (rd.steps >= STEPS) { growing = false; label(); opts.onReady && opts.onReady(); }
         dirty = true; again = true;
       }
-      if (peel && peel.phase !== "hand") {
-        const pe = peel, dur = pe.phase === "finish" ? 340 : pe.phase === "back" ? 260 : 520, t = Math.min(1, (now - pe.t0) / dur), e = easeOut(t);
-        if (pe.phase === "fly") {
-          pe.fly = { x: pe.u.x * e * cell * 14, y: pe.u.y * e * cell * 14 - e * cell * 3 };
-          pe.fa = 1 - t;
-        } else {
-          const L = lerp(pe.from, pe.to, e);
-          pe.P = { x: pe.G.x + pe.u.x * L, y: pe.G.y + pe.u.y * L }; setFold(pe);
-        }
+      if (peel && peel.phase === "fall") {
+        // it has come away: it drops out of the frame, turning a little, as a peeled strip would
+        const pe = peel, s = (now - pe.t0) / 1000;
+        pe.fly = { x: pe.drift * s, y: .5 * FALL * fh * s * s - pe.pop * s };
+        pe.spin = pe.turn * (s * .9 + s * s * .6);
+        if (pe.piv.y + pe.fly.y - pe.rad > fh + 10 || s > 4) { gone[pe.id] = 1; uploadGone(); peel = null; opts.onPeel && opts.onPeel(); }
+        dirty = true; again = true;
+      } else if (peel && peel.phase !== "hand") {
+        const pe = peel, dur = 260, t = Math.min(1, (now - pe.t0) / dur), e = easeOut(t);
+        const L = lerp(pe.from, pe.to, e);
+        pe.P = { x: pe.G.x + pe.u.x * L, y: pe.G.y + pe.u.y * L }; setFold(pe);
         if (t >= 1) {
-          if (pe.phase === "finish") { pe.phase = "fly"; pe.t0 = now; }
-          else if (pe.phase === "fly") { gone[pe.id] = 1; uploadGone(); peel = null; opts.onPeel && opts.onPeel(); }
-          else peel = null;
+          peel = null;
         }
         dirty = true; again = true;
       }
@@ -376,6 +392,8 @@ window.TPPeel = (function () {
       gl.uniform1i(U.uPid, pe ? pe.id : -1);
       gl.uniform2f(U.uF, pe ? pe.F.x : 0, pe ? pe.F.y : 0); gl.uniform2f(U.uU, pe ? pe.u.x : 1, pe ? pe.u.y : 0);
       gl.uniform1f(U.uR, pe ? pe.R : 0); gl.uniform2f(U.uFly, pe ? pe.fly.x : 0, pe ? pe.fly.y : 0); gl.uniform1f(U.uFA, pe ? pe.fa : 1);
+      gl.uniform1f(U.uDet, pe && pe.phase === "fall" ? 1 : 0);
+      gl.uniform1f(U.uSpin, pe ? pe.spin : 0); gl.uniform2f(U.uPiv, pe ? pe.piv.x : 0, pe ? pe.piv.y : 0);
       gl.uniform1i(U.uHover, pe ? -1 : hover);
       gl.uniform2f(U.uPtr, fw ? ptr.x / fw * 2 - 1 : 0, fh ? ptr.y / fh * 2 - 1 : 0);
       gl.uniform1f(U.uGrown, Bv ? 1 : 0);
@@ -389,6 +407,7 @@ window.TPPeel = (function () {
       shapes() { return nLab; },
       isGrowing: () => growing,
       peeling: () => !!peel,
+      state: () => peel && { phase: peel.phase, fly: peel.fly, piv: peel.piv, rad: peel.rad, L: peel.L },   // for testing
       find(tx = fw / 2, ty = fh / 2, min = 40) {   // for testing: a point inside the shape nearest (tx, ty)
         let best = null, bd = Infinity;
         for (let i = 1; i < cells.length; i++) { if (gone[i] || cells[i].length < min) continue;

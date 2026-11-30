@@ -28,18 +28,18 @@ extruded, collaged in 3D — seen through the camera saved with it.
 - **`view`** — `"fill"`: the camera turns to the middle of the diorama and closes in until
   the diorama fills the frame; `"camera"`: exactly as the Blender camera frames it.
 - **`zoom`** — closer (more than 1) or further (less than 1) than that.
-- **`pan`** — how far the camera moves sideways, either way, as the pointer crosses the
-  frame (in Blender units; your camera animation sweeps about 0.55 either way). It keeps
-  looking at the middle of the diorama, so near pieces sweep one way and far ones the other.
-- **`lift`** — the same, up and down.
+- **`swing`** — how far the camera swings round the middle of the diorama, either way, as
+  the pointer crosses the frame (degrees). It keeps looking at the middle, so near pieces
+  sweep one way and far ones the other.
+- **`tilt`** — the same, up and down.
 - **`pivot`** — how deep the point it keeps looking at sits, as a share of the distance to
   the middle of the diorama (1 = the middle; less brings the still point nearer).
 - **`background`** — the colour behind the diorama, where nothing is.
 
 To export from Blender: **File → Export → glTF 2.0**, Format **glTF Binary (.glb)**;
 under Include tick **Cameras** (and Visible Objects); under Data → Material → Images
-choose **WebP** (small files); untick Animation. Put the camera where the view should rest
-(the middle of its sweep) before exporting. Save it here as `diorama.glb`.
+choose **WebP** (small files); untick Animation. The view the page starts from is the
+camera's: put it where the view should rest (or export a camera made from the viewport). Save it here as `diorama.glb`.
 
 Images are drawn as they are, unlit; transparent parts of an image are cut away.
 Delete the `diorama` entry to go back to the flat layers.

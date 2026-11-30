@@ -5,9 +5,9 @@
   "diorama": {
     "src": "diorama.glb",
     "view": "fill",
-    "zoom": 1,
-    "pan": 1.6,
-    "lift": 0.5,
+    "zoom": 1.2,
+    "swing": 14,
+    "tilt": 5,
     "pivot": 1,
     "background": "#2b2f3a"
   },

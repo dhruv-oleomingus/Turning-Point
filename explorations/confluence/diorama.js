@@ -61,7 +61,9 @@ async function create(canvas, o, onReady) {
   // it keeps looking at this point: straight ahead, as deep as the middle of the diorama
   const depth = Math.max(.01, centre.clone().sub(home).dot(fwd)) * (o.pivot || 1);
   const pivot = home.clone().add(fwd.clone().multiplyScalar(depth));
-  const pan = (o.pan != null ? o.pan : 1.6), lift = (o.lift != null ? o.lift : .5);
+  // how far it swings round that point, either way, as the pointer crosses the frame (degrees)
+  const rad = THREE.MathUtils.degToRad;
+  const pan = Math.tan(rad(o.swing != null ? o.swing : 14)) * depth, lift = Math.tan(rad(o.tilt != null ? o.tilt : 5)) * depth;
   // how wide and tall the diorama stands in view, from the camera at rest (tangents of the half-angles)
   let spanX = 0, spanY = 0;
   const inv = new THREE.Matrix4().compose(home, q0, new THREE.Vector3(1, 1, 1)).invert(), v = new THREE.Vector3();
