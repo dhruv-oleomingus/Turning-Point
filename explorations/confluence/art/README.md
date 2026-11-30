@@ -18,6 +18,16 @@ The frame is 3 : 2 (2 : 3 on phones). Paint for **2400 × 1600**; anything else 
 
 The underside of a peeled shape is always chrome.
 
+## The pattern: `pattern`
+
+The shapes you peel are drawn from **`pattern.svg`**: every filled shape in it is one piece,
+as long and as wide as it is drawn. Edit it in Illustrator (or swap in another SVG) to
+change the tendrils — join two to make a longer one, cut one to make two. It covers the
+frame like the surface does (centred, cropped to 3 : 2), and is turned a quarter on an
+upright phone frame. Any fill colour works; only the filled area counts.
+
+Delete the `pattern` line to have a new pattern grown on each visit instead.
+
 ## The picture behind, in 3D: `diorama`
 
 If `art.json` names a `diorama`, it is drawn instead of the flat layers (they stay as the

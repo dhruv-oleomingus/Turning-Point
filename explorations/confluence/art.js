@@ -26,6 +26,7 @@ window.TPArt = (function () {
       frame: m.frame || [2400, 1600],
       surface: abs(m.surface), pieces: abs(m.pieces),
       layers: (m.layers || []).map(L => ({ src: abs(L.src), depth: Number(L.depth) || 0 })),
+      pattern: abs(m.pattern),
       diorama: m.diorama && m.diorama.src ? Object.assign({}, m.diorama, { src: abs(m.diorama.src) }) : null
     };
   }

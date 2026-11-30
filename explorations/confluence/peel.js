@@ -13,21 +13,27 @@
    part of the lifted shape lands there (flat and flipped, on the back of the
    curl, on its front), else the sheet itself (paper, foil, or a hole).
 
-   TPPeel.create(canvas, { surface, pieces, onReady, onPeel }) → { layout(w, h), regrow(), down / move / up(x, y), ok }
+   With opts.pattern (an SVG: art/art.json "pattern") the shapes are not grown
+   but drawn from that file: every filled shape in it is a piece, exactly as
+   long as it is drawn there, the same each visit (turned a quarter on an
+   upright frame).
+
+   TPPeel.create(canvas, { surface, pieces, pattern, onReady, onPeel }) → { layout(w, h), regrow(), down / move / up(x, y), ok }
    ===================================================================== */
 window.TPPeel = (function () {
   "use strict";
+  const LONG_SVG = 720;      // grid cells across the long side for a drawn pattern (finer: crisper edges)
   const LONG = 300;          // simulation cells across the frame's long side (more = a denser, finer pattern; 300 ≈ the laser-cut pattern)
   const STEPS = 5200;        // how long the pattern grows
   const GROW_PER_FRAME = 80; // so you see it grow
   const DOT_BIAS = -.25, ANISO = .3;   // towards tendrils (−1 lines … +1 dots), and how strongly they run one way (low: they meander)
   const THRESH = .075;       // where a shape's edge is drawn (lower = fatter tendrils, thinner paper between them)
-  const STICK = .055;        // a sticky peel: the fold follows the pointer at most this far per second (share of the frame's width) …
-  const SLIP = .55;          // … catching and slipping as it goes (0: smooth, 1: stops dead now and then)
-  const SETTLE = 900;        // ms a piece let go too soon takes to lie back down
+  const STICK = .15;         // a sticky peel: the fold follows the pointer at most this far per second (share of the frame's width) …
+  const SLIP = 0;            // … catching and slipping as it goes (0: smooth, 1: stops dead now and then)
+  const SETTLE = 1900;       // ms a piece let go too soon takes to lie back down
   const PIECE = 0;           // tendrils longer than this (cells) are cut into pieces of about this size; 0: left whole, however long
-  const FALL = 3.2;          // how fast a peeled piece falls (frame heights per second²)
-  const KEEP = .3;           // let go with more than this share of a shape lifted, and it comes away —
+  const FALL = 0.1;          // how fast a peeled piece falls (frame heights per second²)
+  const KEEP = .6;           // let go with more than this share of a shape lifted, and it comes away —
   const KEEP_CELLS = 280;    // or this many cells of it (a long tendril needn't be pulled a third of its length)
   const B_SCALE = 2;         // the pattern's B (≈ 0 … .5) × this, stored 0 … 1
 
@@ -186,8 +192,32 @@ window.TPPeel = (function () {
     let hover = 0, ptr = { x: 0, y: 0 }, dirty = true, raf = 0;
     const R0 = () => Math.max(9, Math.min(24, cell * 2.6));
 
+    // a fixed pattern, drawn from the SVG
+    let svg = null, svgReady = false, fade = 1;
+    if (opts.pattern) { svg = new Image(); svg.onload = () => { svgReady = true; if (W) regrow(); }; svg.onerror = () => console.warn("Confluence: couldn't load " + opts.pattern); svg.src = opts.pattern; }
+    function drawn() {
+      const c = document.createElement("canvas"); c.width = W; c.height = H;
+      const g = c.getContext("2d");
+      const iw = svg.naturalWidth || 2556, ih = svg.naturalHeight || 1632, turn = H > W;
+      const sw = turn ? ih : iw, sh = turn ? iw : ih, k = Math.max(W / sw, H / sh);   // cover the frame, centred
+      g.translate(W / 2, H / 2); if (turn) g.rotate(Math.PI / 2);
+      g.drawImage(svg, -iw * k / 2, -ih * k / 2, iw * k, ih * k);
+      const a = g.getImageData(0, 0, W, H).data;
+      Bv = new Float32Array(W * H);
+      const px = new Uint8Array(W * H);
+      for (let i = 0; i < W * H; i++) { const v = a[i * 4 + 3] / 255 * 2 * THRESH; Bv[i] = v; px[i] = Math.max(0, Math.min(255, Math.round(v * B_SCALE * 255))); }
+      gl.bindTexture(gl.TEXTURE_2D, tB); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, W, H, 0, gl.RED, gl.UNSIGNED_BYTE, px);
+    }
     function regrow() {
       if (!W) return;
+      if (svg) {   // the drawn pattern: the sheet whole again, fading in
+        gone = new Uint8Array(65536); cells = []; nLab = 0; peel = null; hover = 0;
+        lab = new Int32Array(W * H); labD = new Int32Array(W * H);
+        uploadGone();
+        if (!svgReady) { Bv = null; uploadLabels(); return; }
+        drawn(); label(); fade = 0; growing = false; dirty = true; kick(); opts.onReady && opts.onReady();
+        return;
+      }
       if (!rd) { rd = new TurningPattern(simCanvas, { seed: 1 + Math.floor(Math.random() * 900), dotBias: DOT_BIAS, anisotropy: ANISO, threshold: THRESH }); if (!rd.ok) return; }
       else rd.buildParams && Object.assign(rd.opts, { seed: 1 + Math.floor(Math.random() * 900) });
       if (!rd.start(W, H, 1)) return;
@@ -210,7 +240,7 @@ window.TPPeel = (function () {
     // First the long tendrils (and the networks they join into) are cut into pieces of about PIECE cells: seeds spread
     // along each, grown out through it, and a one-cell slit where two pieces meet.
     function label() {
-      const thr = rd.opts.threshold;
+      const thr = THRESH;
       find4();
       let cut = false;
       for (let c = 1; c <= nLab; c++) {
@@ -252,7 +282,7 @@ window.TPPeel = (function () {
       uploadLabels();
     }
     function find4() {
-      const thr = rd.opts.threshold;
+      const thr = THRESH;
       lab.fill(0); nLab = 0; cells = [null];
       for (let i = 0; i < W * H; i++) {
         if (Bv[i] <= thr || lab[i]) continue;
@@ -283,7 +313,8 @@ window.TPPeel = (function () {
       const changed = nw !== fw || nh !== fh, shape = (nw > nh) !== (fw > fh) || !W;
       fw = nw; fh = nh;
       if (shape) {   // a new grid for a new shape of frame (upright ⇄ wide): grown afresh
-        if (fw >= fh) { W = LONG; H = Math.round(LONG * fh / fw); } else { H = LONG; W = Math.round(LONG * fw / fh); }
+        const n = svg ? LONG_SVG : LONG;
+        if (fw >= fh) { W = n; H = Math.round(n * fh / fw); } else { H = n; W = Math.round(n * fw / fh); }
         cell = fw / W; regrow();
       } else if (changed) cell = fw / W;
       dirty = true; kick();
@@ -342,7 +373,8 @@ window.TPPeel = (function () {
     function up() {
       if (!peel || peel.phase !== "hand") return;
       const lift = liftedShare(peel), now = performance.now();
-      if (peel.L > 4 && (lift.share >= KEEP || lift.n >= KEEP_CELLS)) {
+      const span = Math.max(W, H) / LONG;   // KEEP_CELLS counts cells of the 300-across grid
+      if (peel.L > 4 && (lift.share >= KEEP || lift.n / (span * span) >= KEEP_CELLS)) {
         // it comes away there and then — the curl still in it — and falls out of the frame
         fallFrom(peel); peel.t0 = now;
       }
@@ -354,6 +386,7 @@ window.TPPeel = (function () {
     function tick(now) {
       raf = 0;
       let again = false;
+      if (fade < 1) { fade = Math.min(1, fade + .04); dirty = true; again = true; }
       if (growing && rd) {
         rd.step(GROW_PER_FRAME); frame++;
         if (frame % 2 === 0 || rd.steps >= STEPS) readB();
@@ -401,7 +434,7 @@ window.TPPeel = (function () {
       bind(0, tB, "uB"); bind(1, tLab, "uLab"); bind(2, tGone, "uGone"); bind(3, ground.t, "uGround"); bind(4, pieces.t, "uPieces");
       gl.uniform4fv(U.uGM, cover(ground)); gl.uniform4fv(U.uPM, cover(pieces));
       gl.uniform2f(U.uRes, canvas.width, canvas.height); gl.uniform1f(U.uDpr, dpr); gl.uniform2f(U.uSize, fw, fh);
-      gl.uniform2f(U.uGrid, W, H); gl.uniform1f(U.uCell, cell); gl.uniform1f(U.uThr, (rd ? rd.opts.threshold : .22) * B_SCALE);
+      gl.uniform2f(U.uGrid, W, H); gl.uniform1f(U.uCell, cell); gl.uniform1f(U.uThr, THRESH * B_SCALE);
       const pe = peel;
       gl.uniform1i(U.uPid, pe ? pe.id : -1);
       gl.uniform2f(U.uF, pe ? pe.F.x : 0, pe ? pe.F.y : 0); gl.uniform2f(U.uU, pe ? pe.u.x : 1, pe ? pe.u.y : 0);
@@ -410,7 +443,7 @@ window.TPPeel = (function () {
       gl.uniform1f(U.uSpin, pe ? pe.spin : 0); gl.uniform2f(U.uPiv, pe ? pe.piv.x : 0, pe ? pe.piv.y : 0);
       gl.uniform1i(U.uHover, pe ? -1 : hover);
       gl.uniform2f(U.uPtr, fw ? ptr.x / fw * 2 - 1 : 0, fh ? ptr.y / fh * 2 - 1 : 0);
-      gl.uniform1f(U.uGrown, Bv ? 1 : 0);
+      gl.uniform1f(U.uGrown, Bv ? fade : 0);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
 
@@ -425,7 +458,7 @@ window.TPPeel = (function () {
       find(tx = fw / 2, ty = fh / 2, min = 40) {   // for testing: a point inside the shape nearest (tx, ty)
         let best = null, bd = Infinity;
         for (let i = 1; i < cells.length; i++) { if (gone[i] || cells[i].length < min) continue;
-          for (const k of cells[i]) { const x = (k % W + .5) * cell, y = (((k / W) | 0) + .5) * cell, d = (x - tx) ** 2 + (y - ty) ** 2; if (d < bd && Bv[k] > rd.opts.threshold * 1.4) { bd = d; best = { id: i, x, y }; } } }
+          for (const k of cells[i]) { const x = (k % W + .5) * cell, y = (((k / W) | 0) + .5) * cell, d = (x - tx) ** 2 + (y - ty) ** 2; if (d < bd && Bv[k] > THRESH * 1.4) { bd = d; best = { id: i, x, y }; } } }
         return best;
       }
     });

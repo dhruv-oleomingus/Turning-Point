@@ -2,6 +2,7 @@
   "frame": [2400, 1600],
   "surface": "surface.jpg",
   "pieces": "pieces.jpg",
+  "pattern": "pattern.svg",
   "diorama": {
     "src": "diorama.glb",
     "view": "fill",
