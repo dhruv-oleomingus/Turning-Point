@@ -1,0 +1,35 @@
+{
+  "frame": [2400, 1600],
+  "surface": "surface.jpg",
+  "pieces": "pieces.jpg",
+  "pattern": "pattern.svg",
+  "cube": {
+    "size": [1.6, 1.1, 1.1],
+    "yaw": -26,
+    "pitch": 14,
+    "swing": 34,
+    "tilt": 16,
+    "fill": 0.8,
+    "zoom": 1,
+    "background": "#f4f2ee",
+    "inside": "#16181d"
+  },
+  "diorama": {
+    "src": "diorama.glb",
+    "view": "fill",
+    "zoom": 1.2,
+    "swing": 14,
+    "tilt": 5,
+    "pivot": 1,
+    "background": "#2b2f3a"
+  },
+  "layers": [
+    { "src": "01-sky.jpg", "depth": 0.02 },
+    { "src": "02-far.png", "depth": 0.07 },
+    { "src": "03-tomb.png", "depth": 0.13 },
+    { "src": "04-rivers.png", "depth": 0.2 },
+    { "src": "05-columns.png", "depth": 0.3 },
+    { "src": "06-trees.png", "depth": 0.42 },
+    { "src": "07-reeds.png", "depth": 0.58 }
+  ]
+}

@@ -94,6 +94,8 @@
 
   const roll = txt => `<span class="roll">${[...txt].map((c, i) =>
     `<span class="ch" style="--i:${i}">${c}</span>`).join("")}</span>`;
+  // an item switched off in the content editor ("off": true in js/content.js) is left out of the site
+  SITE.sections.forEach(sec => { if (sec.items) sec.items = sec.items.filter(it => !it.off); });
   navList.innerHTML = SITE.sections.map((s, i) =>
     `<a class="nav__item" href="#${s.id}" data-go="${s.id}" style="--n:${i}">` +
     `<span class="nav__num">${ROMAN[i]}</span>${roll(s.label)}</a>`).join("");
