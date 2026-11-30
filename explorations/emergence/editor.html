@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Level Editor — Emergence</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Source+Sans+3:wght@400;600&display=swap">
+<style>
+/* The level editor: for each level, where each building stands (x across, y down), how big (level 1), and whether the
+   view pulls back once it is up. It shows the level as it ends up: everything placed, pulled back by every zoom, with
+   the level's first view outlined. */
+:root {
+  --page: #8a8a8a; --card: #fbfaf7; --ink: #2b2a27; --soft: #6d6a64; --line: #d6d1c6;
+  --pick: #bf6a33; --panel: #f3efe6;
+  --hand: "Cormorant Garamond", Georgia, serif; --sans: "Source Sans 3", "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; background: var(--page); color: var(--ink); font-family: var(--sans); }
+body { display: flex; flex-direction: column; min-height: 100%; padding: 12px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px)); gap: 12px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 20px; color: #fff; }
+h1 { font: italic 600 26px/1 var(--hand); margin: 0; }
+header p { margin: 0; font-size: 13px; color: #efece6; max-width: 62ch; }
+main { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+#stage { position: relative; flex: 1 1 560px; min-width: 0; aspect-ratio: 4 / 3; max-height: calc(100vh - 140px); background: var(--card); overflow: hidden; touch-action: none; box-shadow: 0 0 0 1px rgba(0,0,0,.15); }
+#stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+aside { flex: 0 1 300px; min-width: 240px; background: var(--panel); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+aside h2 { font: italic 600 20px/1 var(--hand); margin: 0; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+button, a.btn { font: 600 13px/1 var(--sans); color: var(--ink); background: #fff; border: 1px solid var(--line); padding: 8px 11px; cursor: pointer; text-decoration: none; }
+button:hover, a.btn:hover { border-color: var(--ink); }
+button:focus-visible, a.btn:focus-visible, input:focus-visible { outline: 2px solid var(--pick); outline-offset: 2px; }
+button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+li { background: #fff; border: 1px solid var(--line); padding: 8px; display: grid; grid-template-columns: 26px 1fr auto; gap: 4px 8px; align-items: center; cursor: pointer; }
+li.on { border-color: var(--pick); box-shadow: inset 3px 0 0 var(--pick); }
+li .n { font: italic 600 20px/1 var(--hand); color: var(--pick); }
+li .vals { font-size: 12px; color: var(--soft); font-variant-numeric: tabular-nums; }
+li .tools { display: flex; gap: 4px; }
+li .tools button { padding: 4px 7px; font-size: 12px; }
+.tabs { display: flex; gap: 6px; }
+.tabs button[aria-selected="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.count { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--line); padding: 8px 10px; }
+.count span { flex: 1; font-size: 13px; }
+.count output { font: italic 600 24px/1 var(--hand); color: var(--pick); min-width: 1.4em; text-align: center; font-variant-numeric: tabular-nums; }
+.count button { padding: 4px 10px; font-size: 16px; }
+li label { grid-column: 2 / 4; min-width: 0; display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--soft); }
+li input[type=range] { flex: 1; accent-color: var(--pick); }
+.sl { display: grid; grid-template-columns: 34px 1fr 44px; align-items: center; gap: 6px; font-size: 12px; color: var(--soft); grid-column: 2 / 4; }
+.sl output { font-variant-numeric: tabular-nums; text-align: right; }
+.zm { grid-column: 2 / 4; font-size: 12px; color: var(--ink); display: flex; gap: 6px; align-items: center; }
+.zm input { accent-color: var(--pick); }
+.note { font-size: 12px; color: var(--soft); margin: 0; }
+#msg { font-size: 12px; color: var(--pick); min-height: 1em; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Level editor</h1>
+  <p>Drag a building to move it, or set its x (across) and y (its foot, down) below; drag its top handle (or the slider) to size it. Tick "zoom out" and the view pulls back once that building is up. The view here is the level as it ends up, with its first view outlined. Changes save in this browser; the piece uses them on its next start.</p>
+</header>
+<main>
+  <div id="stage" aria-label="The level with its buildings"><canvas id="cv"></canvas></div>
+  <aside>
+    <div class="tabs" aria-label="Card"><button type="button" data-form="wide">Wide (computer)</button><button type="button" data-form="phone">Phone</button></div>
+    <div class="tabs" role="tablist" aria-label="Level"><button type="button" role="tab" data-lv="0">Level 1</button><button type="button" role="tab" data-lv="1">Level 2</button></div>
+    <h2>Buildings</h2>
+    <div class="count" id="viewRow"><span>On a phone the view starts at</span><input type="range" id="view" min="0.25" max="1" step="0.01" style="flex:1;accent-color:var(--pick)" aria-label="How far back the view starts on a phone"><output id="viewOut">1.00</output></div>
+    <div class="count" id="countRow"><span>Buildings in this level</span><button id="less" type="button" aria-label="One fewer building">−</button><output id="num" aria-live="polite">0</output><button id="more" type="button" aria-label="One more building">+</button></div>
+    <ol id="list"></ol>
+    <div class="row"><a class="btn" href="index.html">play</a><a class="btn" href="index.html#level2">play level 2 only</a></div>
+    <div class="row">
+      <button id="copy" type="button">copy as code</button>
+      <button id="defaults" type="button">defaults</button>
+      <button id="clear" type="button">clear</button>
+    </div>
+    <p id="msg" role="status"></p>
+    <p class="note">"Copy as code" gives both levels to paste over LEVEL_SLOTS (or, in the Phone view, LEVEL_SLOTS_PHONE and LEVEL_VIEW_PHONE) in js/environment-sequence.js, so they become the levels for everyone.</p>
+  </aside>
+</main>
+<script>
+// the same numbers as the piece (transitions.js / environment-sequence.js), so what is placed here is what plays
+const KEY = "squish-levels-v2", KEY1 = "squish-level-v1";
+const ANCHOR = 0.985, ZOOM_STEP = 0.72; // the view pulls back about the middle of its ground line, by this each time
+const DEF = [
+  [{ x: 0.184, y: 0.818, s: 1, zoom: true }, { x: 0.574, y: 0.814, s: 1.32, zoom: true }, { x: 1.028, y: 0.816, s: 1.9, zoom: false }],
+  [{ id: "ruins", x: 0.244, y: 0.925, zoom: false }, { id: "sit", x: 0.774, y: 0.679, zoom: false }],
+];
+// level 1: the arch building (its pieces in its 470 x 1064 collage; its foot at 1056), 0.66 of the card tall at size 1
+const L1 = { bh: 0.66, cw: 470, ch: 1064, cbase: 1056, person: 0.5, feet: 0.965,
+  parts: [["data/bld2-blue.png", 30, 17, 292, 258], ["data/bld2-arch.png", 46, 267, 285, 458], ["data/bld2-frieze.png", 4, 117, 318, 187], ["data/bld2-arcade.png", 41, 725, 384, 328], ["data/bld2-pillar.png", 300, 4, 164, 1055]] };
+// level 2: its pieces where they are in Postcard v2.3 (2100 x 1500 px; the card shows its middle 2000 across)
+const L2 = {
+  ruins: [["data/l2-floor.png", -6, 1364, 1079, 420], ["data/l2-pillar.png", 204, 699, 96, 569], ["data/l2-tower.png", 300, 699, 227, 341], ["data/l2-shop.png", 296, 972, 548, 327], ["data/l2-ruin2a.png", 489, 1032, 207, 349], ["data/l2-ruin2b.png", 679, 1085, 382, 303], ["data/l2-ruin1.png", 0, 1108, 592, 279], ["data/l2-ball.png", 242, 1191, 73, 73], ["data/l2-sign.png", 495, 1030, 97, 39], ["data/l2-dome1.png", 58, 924, 172, 230], ["data/l2-dome2.png", 517, 861, 144, 180], ["data/l2-jhumka.png", 301, 352, 177, 335]],
+  sit: [["data/l2-bal-grey.png", 1350, 104, 176, 522], ["data/l2-bal-cloud.png", 1498, 30, 225, 596], ["data/l2-sit.png", 1414, 443, 368, 575], ["data/l2-ball.png", 1440, 570, 73, 73], ["data/l2-sithead.png", 1458, 357, 229, 229]],
+  at: { ruins: [0.2445, 0.9247], sit: [0.774, 0.6787] },
+  name: { ruins: "Ruins (domes land on them)", sit: "Sitting person" },
+  blocks: [{ map: "data/green.jpg", u0: 0.2375, u1: 0.49, v: 0.538, off: 0.1 }, { map: "data/green.jpg", u0: 0.484, u1: 0.736, v: 0.677, off: 0.55 }, { map: "data/l2-jali.jpg", u0: 0.733, u1: 1.03, v: 0.519, off: 0 }],
+  people: [[0.4, 0.924, 0.31], [0.85, 0.519, 0.2]], // a person for scale on each of its lines: u, v, height
+};
+const BAND_TOP = 0.965 - 0.88 * 0.36 * 0.5; // level 1's grass band's top edge
+
+const copyL = l => l.map(b => ({ ...b }));
+function fix(i, l) { // fill in what an older save left out
+  if (i === 0) return l.filter(b => b && typeof b.x === "number").map(b => ({ x: b.x, y: b.y ?? 0.965, s: b.s ?? 1, zoom: !!b.zoom }));
+  return DEF[1].map(d => { const b = (l || []).find(q => q && q.id === d.id); return b ? { id: d.id, x: b.x, y: b.y, zoom: !!b.zoom } : { ...d }; });
+}
+function load() {
+  let v = null; try { v = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  const out = DEF.map((d, i) => Array.isArray(v) && Array.isArray(v[i]) ? fix(i, v[i]) : copyL(d));
+  if (!(Array.isArray(v) && Array.isArray(v[0]))) try { const w = JSON.parse(localStorage.getItem(KEY1)); if (Array.isArray(w)) out[0] = fix(0, w); } catch (e) {}
+  return out;
+}
+// the phone's own layout (its upright 2:3 card), and how far back each level's view starts there
+const KEYP = "squish-levels-phone-v1";
+const DEF_PHONE = [
+  [{ x: -0.573, y: 0.803, s: 1, zoom: true }, { x: 0.34, y: 0.8, s: 1.32, zoom: true }, { x: 1.3, y: 0.816, s: 1.9, zoom: false }],
+  [{ id: "ruins", x: 0.267, y: 0.87, zoom: false }, { id: "sit", x: 0.774, y: 0.679, zoom: false }],
+];
+const DEF_VIEW = [0.6, 0.5];
+function loadPhone() {
+  let v = null; try { v = JSON.parse(localStorage.getItem(KEYP)); } catch (e) {}
+  const lv = v && Array.isArray(v.levels) ? v.levels : null;
+  return { levels: DEF_PHONE.map((d, i) => lv && Array.isArray(lv[i]) ? fix(i, lv[i]) : copyL(d)), view: DEF_VIEW.map((z, i) => v && Array.isArray(v.view) && typeof v.view[i] === "number" ? v.view[i] : z) };
+}
+const sets = { wide: load(), phone: loadPhone() };
+let form = location.hash === "#phone" ? "phone" : "wide", levels = form === "phone" ? sets.phone.levels : sets.wide, cur = 0, pick = 0;
+const r3 = v => +v.toFixed(3);
+const plain = (b, i) => i === 0 ? { x: r3(b.x), y: r3(b.y), s: +b.s.toFixed(2), zoom: !!b.zoom } : { id: b.id, x: r3(b.x), y: r3(b.y), zoom: !!b.zoom };
+const save = () => {
+  const out = levels.map((l, i) => l.map(b => plain(b, i)));
+  try { if (form === "phone") { sets.phone.levels = levels; localStorage.setItem(KEYP, JSON.stringify({ levels: out, view: sets.phone.view.map(z => +z.toFixed(2)) })); } else { sets.wide = levels; localStorage.setItem(KEY, JSON.stringify(out)); } } catch (e) {}
+};
+const items = () => levels[cur];
+
+const imgs = {};
+const img = src => { if (!imgs[src]) { const i = new Image(); i.onload = i.onerror = () => { for (const k in comp) delete comp[k]; draw(); }; i.src = src; imgs[src] = i; } return imgs[src]; };
+const ok = i => i && i.complete && i.naturalWidth;
+L1.parts.forEach(p => img(p[0])); L2.ruins.concat(L2.sit).forEach(p => img(p[0])); ["data/green.jpg", "data/l2-jali.jpg", "data/walk3.png", "data/bdisc.png"].forEach(img);
+
+// a set of pieces drawn once onto one canvas (cached): { cv, x, y, w, h } in the pieces' own pixels
+const comp = {};
+function composite(key, parts) {
+  if (comp[key]) return comp[key];
+  if (!parts.every(p => ok(imgs[p[0]]))) return null;
+  const x0 = Math.min(...parts.map(p => p[1])), y0 = Math.min(...parts.map(p => p[2])), x1 = Math.max(...parts.map(p => p[1] + p[3])), y1 = Math.max(...parts.map(p => p[2] + p[4]));
+  const cv = document.createElement("canvas"); cv.width = x1 - x0; cv.height = y1 - y0;
+  const c = cv.getContext("2d"); parts.forEach(([src, x, y, w, h]) => c.drawImage(imgs[src], x - x0, y - y0, w, h));
+  return (comp[key] = { cv, x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+}
+
+const stage = document.getElementById("stage"), cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+let W = 0, H = 0, dpr = 1;
+function size() { const r = stage.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); draw(); }
+new ResizeObserver(size).observe(stage);
+
+// the level as it ends up: pulled back once for each building that zooms out; a place in the first view (u, v) to here
+// (on a phone, the view starts further back; level 2's u is across its 4:3 postcard, centred, whatever the card's shape)
+const kf = () => (form === "phone" ? sets.phone.view[cur] : 1) * Math.pow(ZOOM_STEP, items().filter(b => b.zoom).length);
+const wid = () => cur === 1 ? H * 4 / 3 : W;
+const P = (u, v) => { const k = kf(); return [W / 2 + (u - 0.5) * k * wid(), (ANCHOR + (v - ANCHOR) * k) * H]; };
+const unP = (x, y) => { const k = kf(); return [0.5 + (x - W / 2) / (k * wid()), ANCHOR + (y / H - ANCHOR) / k]; };
+
+// each building's box here, in pixels
+function box(b) {
+  const k = kf();
+  if (cur === 0) { const h = L1.bh * b.s * k * H, w = h * L1.cw / L1.ch, [cx, foot] = P(b.x, b.y); return { x: cx - w / 2, y: foot - h * (L1.cbase / L1.ch), w, h, cx, foot }; }
+  const c = comp[b.id] || composite(b.id, L2[b.id]), parts = L2[b.id];
+  const x0 = Math.min(...parts.map(p => p[1])), y0 = Math.min(...parts.map(p => p[2])), x1 = Math.max(...parts.map(p => p[1] + p[3])), y1 = Math.max(...parts.map(p => p[2] + p[4]));
+  const d = [b.x - L2.at[b.id][0], b.y - L2.at[b.id][1]], [ax, ay] = P((x0 - 50) / 2000 + d[0], y0 / 1500 + d[1]), [bx, by] = P((x1 - 50) / 2000 + d[0], Math.min(y1, 1500) / 1500 + d[1]);
+  const [cx, foot] = P(b.x, b.y);
+  return { x: ax, y: ay, w: bx - ax, h: (y1 - y0) / 1500 * k * H, hb: by - ay, cx, foot, c, d };
+}
+function person(u, v, h) { // a person for scale: the walk sheet's first frame (768px; feet at 708, middle at 408) and the disc
+  const wk = imgs["data/walk3.png"], hd = imgs["data/bdisc.png"]; if (!ok(wk)) return;
+  const [fx, fy] = P(u, v), S = h * kf() * H * 768 / 682, k = S / 768, dx = fx - 408 * k, dy = fy - 708 * k;
+  ctx.globalAlpha = 0.85; ctx.drawImage(wk, 0, 0, 768, 768, dx, dy, S, S);
+  if (ok(hd)) { const D = 229 * k; ctx.drawImage(hd, dx + 419 * k - D / 2, dy + 140 * k - D / 2, D, D); }
+  ctx.globalAlpha = 1;
+}
+function draw() {
+  if (!W) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#fbfaf7"; ctx.fillRect(0, 0, W, H);
+  const k = kf(), I = items();
+  if (cur === 0) {
+    // the grass band, panels edge to edge, all the way across
+    const g = imgs["data/green.jpg"], [, bt] = P(0, BAND_TOP), pw = 1.9 / 4.2 * 0.5 * k * H, [ox] = P(0, 0);
+    for (let x = ox - Math.ceil(ox / pw) * pw, n = 0; x < W; x += pw, n++) {
+      if (ok(g)) ctx.drawImage(g, x, bt, pw, H - bt); else { ctx.fillStyle = "#9a9a66"; ctx.fillRect(x, bt, pw, H - bt); }
+      ctx.fillStyle = `rgba(0,0,0,${[0, .05, 0, .03][((n % 4) + 4) % 4]})`; ctx.fillRect(x, bt, pw, H - bt);
+    }
+    const B = composite("arch", L1.parts.map(([s, x, y, w, h]) => [s, x, y, w, h]));
+    [...I.keys()].reverse().forEach(i => { const r = box(I[i]); if (B) ctx.drawImage(B.cv, r.x, r.y, r.w, r.h); else { ctx.fillStyle = "#c9c2b4"; ctx.fillRect(r.x, r.y, r.w, r.h); } });
+    person(0.06, 0.965, 0.5);
+  } else {
+    for (const b of L2.blocks) { // each from its top down to the foot, its picture cropped to fill it
+      const im = imgs[b.map], [x0, y0] = P(b.u0, b.v), [x1, y1] = P(b.u1, 1), bw = x1 - x0, bh = y1 - y0;
+      if (!ok(im)) { ctx.fillStyle = "#9a9a66"; ctx.fillRect(x0, y0, bw, bh); continue; }
+      const ta = im.naturalWidth / im.naturalHeight, ba = bw / bh; let sw = im.naturalWidth, sh = im.naturalHeight; if (ba > ta) sh = sw / ba; else sw = sh * ba;
+      ctx.drawImage(im, (im.naturalWidth - sw) * b.off, (im.naturalHeight - sh) * b.off, sw, sh, x0, y0, bw, bh);
+    }
+    for (const b of I) { const r = box(b); if (r.c) ctx.drawImage(r.c.cv, r.x, r.y, r.w, r.h); }
+    for (const [u, v, h] of L2.people) person(u, v, h);
+  }
+  // the level's first view, and each building's box, number and (picked) handle
+  const [fx0, fy0] = P(0, 0), [fx1, fy1] = P(1, 1);
+  ctx.strokeStyle = "rgba(43,42,39,.5)"; ctx.setLineDash([6, 5]); ctx.lineWidth = 1; ctx.strokeRect(fx0, fy0, fx1 - fx0, fy1 - fy0); ctx.setLineDash([]);
+  if (k < 1) { ctx.fillStyle = "rgba(43,42,39,.55)"; ctx.font = "12px 'Source Sans 3', sans-serif"; ctx.textAlign = "left"; ctx.fillText("first view", fx0 + 6, fy0 + 16); }
+  I.forEach((b, i) => {
+    const r = box(b), on = i === pick;
+    ctx.strokeStyle = on ? "#bf6a33" : "rgba(43,42,39,.35)"; ctx.lineWidth = on ? 2 : 1; ctx.setLineDash(on ? [] : [4, 4]); ctx.strokeRect(r.x, r.y, r.w, Math.min(r.h, r.foot - r.y + 4)); ctx.setLineDash([]);
+    ctx.fillStyle = on ? "#bf6a33" : "#2b2a27"; ctx.font = "italic 600 22px 'Cormorant Garamond', Georgia, serif"; ctx.textAlign = "center"; ctx.fillText(cur ? (b.id === "ruins" ? "ruins" : "sitter") : String(i + 1), r.cx, r.y - 8);
+    if (b.zoom) { ctx.font = "600 11px 'Source Sans 3', sans-serif"; ctx.fillText("zoom out", r.cx, r.y - 28); }
+    ctx.beginPath(); ctx.arc(r.cx, r.foot, 4, 0, Math.PI * 2); ctx.fill(); // its x, y: the middle of its foot
+    if (on && cur === 0) { ctx.fillStyle = "#bf6a33"; ctx.beginPath(); ctx.arc(r.x + r.w, r.y, 7, 0, Math.PI * 2); ctx.fill(); }
+  });
+}
+
+// dragging: a building anywhere, or (level 1) its handle to size it
+let drag = null;
+const at = ev => { const r = stage.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+stage.addEventListener("pointerdown", ev => {
+  const [x, y] = at(ev), I = items();
+  if (cur === 0 && I[pick]) { const r = box(I[pick]); if (Math.hypot(x - (r.x + r.w), y - r.y) < 16) { drag = { kind: "size", i: pick, y0: y, s0: I[pick].s }; stage.setPointerCapture(ev.pointerId); return; } }
+  const hit = [...I.keys()].find(i => { const r = box(I[i]); return x >= r.x && x <= r.x + r.w && y >= r.y && y <= Math.max(r.foot, r.y + 20); });
+  if (hit != null) { pick = hit; const [u, v] = unP(x, y); drag = { kind: "move", i: hit, du: u - I[hit].x, dv: v - I[hit].y }; stage.setPointerCapture(ev.pointerId); list(); draw(); }
+});
+stage.addEventListener("pointermove", ev => {
+  if (!drag) return; const [x, y] = at(ev), b = items()[drag.i];
+  if (drag.kind === "move") { const [u, v] = unP(x, y); b.x = Math.max(-0.8, Math.min(1.8, u - drag.du)); b.y = Math.max(0.2, Math.min(1.3, v - drag.dv)); }
+  else { const f = box(b).foot; b.s = Math.max(0.3, Math.min(4, drag.s0 * (f - y) / Math.max(10, f - drag.y0))); }
+  draw(); refresh();
+});
+const end = () => { if (drag) { drag = null; save(); } };
+stage.addEventListener("pointerup", end); stage.addEventListener("pointercancel", end);
+
+// the list beside it
+const listEl = document.getElementById("list");
+const slider = (name, key, min, max, step, b) => `<div class="sl"><span>${name}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${b[key]}" data-k="${key}" aria-label="${name}"><output data-o="${key}">${(+b[key]).toFixed(key === "s" ? 2 : 3)}</output></div>`;
+function list() {
+  listEl.innerHTML = ""; const I = items();
+  document.getElementById("countRow").hidden = cur !== 0; document.getElementById("clear").hidden = cur !== 0;
+  document.getElementById("num").textContent = I.length; document.getElementById("less").disabled = !I.length;
+  I.forEach((b, i) => {
+    const li = document.createElement("li"); if (i === pick) li.className = "on";
+    li.innerHTML = `<span class="n">${cur ? "·" : i + 1}</span><span class="vals">${cur ? L2.name[b.id] : "Building " + (i + 1)}</span>
+      <span class="tools">${cur ? "" : `<button type="button" data-a="up" aria-label="Earlier">↑</button><button type="button" data-a="down" aria-label="Later">↓</button><button type="button" data-a="del" aria-label="Remove">✕</button>`}</span>
+      ${slider("x", "x", -0.8, 1.8, 0.001, b)}${slider("y", "y", 0.2, 1.3, 0.001, b)}${cur ? "" : slider("size", "s", 0.3, 4, 0.01, b)}
+      <label class="zm"><input type="checkbox" data-z ${b.zoom ? "checked" : ""}> zoom out once it is up</label>`;
+    li.addEventListener("click", ev => {
+      const a = ev.target.dataset && ev.target.dataset.a; if (ev.target.tagName === "INPUT") return;
+      pick = i;
+      if (a === "up" && i > 0) { [I[i - 1], I[i]] = [I[i], I[i - 1]]; pick = i - 1; }
+      if (a === "down" && i < I.length - 1) { [I[i + 1], I[i]] = [I[i], I[i + 1]]; pick = i + 1; }
+      if (a === "del") { I.splice(i, 1); pick = Math.min(pick, I.length - 1); }
+      if (a) save(); list(); draw();
+    });
+    li.querySelectorAll("input[type=range]").forEach(inp => {
+      inp.addEventListener("input", () => { b[inp.dataset.k] = +inp.value; pick = i; li.querySelector(`[data-o="${inp.dataset.k}"]`).textContent = (+inp.value).toFixed(inp.dataset.k === "s" ? 2 : 3); draw(); });
+      inp.addEventListener("change", save);
+    });
+    li.querySelector("[data-z]").addEventListener("change", ev => { b.zoom = ev.target.checked; pick = i; save(); list(); draw(); });
+    listEl.appendChild(li);
+  });
+}
+function refresh() { // the numbers in the list, while dragging
+  [...listEl.children].forEach((li, i) => { const b = items()[i]; if (!b) return; li.querySelectorAll("input[type=range]").forEach(inp => { inp.value = b[inp.dataset.k]; li.querySelector(`[data-o="${inp.dataset.k}"]`).textContent = (+b[inp.dataset.k]).toFixed(inp.dataset.k === "s" ? 2 : 3); }); });
+}
+const msg = t => { document.getElementById("msg").textContent = t; };
+document.getElementById("more").onclick = () => {
+  const I = items(), xs = [0, ...I.map(b => b.x).filter(x => x >= 0 && x <= 1).sort((a, b) => a - b), 1]; let x = 0.5, gap = -1;
+  for (let i = 1; i < xs.length; i++) if (xs[i] - xs[i - 1] > gap) { gap = xs[i] - xs[i - 1]; x = (xs[i] + xs[i - 1]) / 2; }
+  I.push({ x, y: 0.965, s: 1, zoom: false }); pick = I.length - 1; save(); list(); draw(); msg("");
+};
+document.getElementById("less").onclick = () => { const I = items(); if (!I.length) return; I.pop(); pick = Math.min(pick, I.length - 1); save(); list(); draw(); msg(I.length ? "" : "no buildings in this level"); };
+document.getElementById("defaults").onclick = () => { levels[cur] = copyL((form === "phone" ? DEF_PHONE : DEF)[cur]); if (form === "phone") sets.phone.view[cur] = DEF_VIEW[cur]; pick = 0; save(); list(); draw(); viewUI(); msg("back to the defaults"); };
+document.getElementById("clear").onclick = () => { levels[cur] = []; pick = -1; save(); list(); draw(); msg("no buildings in this level"); };
+document.getElementById("copy").onclick = async () => {
+  save();
+  const one = (l, i) => "[" + l.map(b => { const p = plain(b, i); return "{ " + Object.entries(p).map(([k, v]) => k + ": " + JSON.stringify(v)).join(", ") + " }"; }).join(", ") + "]";
+  const code = (form === "phone" ? "const LEVEL_SLOTS_PHONE = [\n" : "const LEVEL_SLOTS = [\n") + levels.map((l, i) => "  " + one(l, i) + ", // " + (i + 1)).join("\n") + "\n];"
+    + (form === "phone" ? "\nconst LEVEL_VIEW_PHONE = " + JSON.stringify(sets.phone.view.map(z => +z.toFixed(2))).replace(/,/g, ", ") + ";" : "");
+  try { await navigator.clipboard.writeText(code); msg("copied"); } catch (e) { msg(code); }
+};
+const tabs = [...document.querySelectorAll(".tabs button[data-lv]")];
+function showLevel(n) { cur = n; pick = items().length ? 0 : -1; tabs.forEach((t, i) => t.setAttribute("aria-selected", i === n ? "true" : "false")); list(); draw(); msg(""); if (typeof viewUI === "function" && forms) viewUI(); }
+tabs.forEach((t, i) => t.addEventListener("click", () => showLevel(i)));
+// the card: wide (a computer's 4:3) or a phone's upright 2:3, each with its own layout
+const forms = [...document.querySelectorAll("[data-form]")], viewEl = document.getElementById("view"), viewOut = document.getElementById("viewOut");
+function viewUI() { document.getElementById("viewRow").hidden = form !== "phone"; if (form === "phone") { viewEl.value = sets.phone.view[cur]; viewOut.textContent = (+sets.phone.view[cur]).toFixed(2); } }
+viewEl.addEventListener("input", () => { sets.phone.view[cur] = +viewEl.value; viewOut.textContent = (+viewEl.value).toFixed(2); draw(); });
+viewEl.addEventListener("change", save);
+function showForm(f) {
+  form = f; levels = f === "phone" ? sets.phone.levels : sets.wide;
+  forms.forEach(b => b.setAttribute("aria-selected", b.dataset.form === f ? "true" : "false"));
+  Object.assign(stage.style, f === "phone" ? { aspectRatio: "2 / 3", flex: "0 0 auto", height: "calc(100vh - 140px)" } : { aspectRatio: "", flex: "", height: "" });
+  showLevel(cur); viewUI(); requestAnimationFrame(size);
+}
+forms.forEach(b => b.addEventListener("click", () => showForm(b.dataset.form)));
+showLevel(0); showForm(form); size();
+</script>
+</body>
+</html>

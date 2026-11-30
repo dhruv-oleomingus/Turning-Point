@@ -1,59 +1,86 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Emergence — Turning Point</title>
-  <link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../shared/explore.css?v=20261126b">
-  <style>
-    /* Emergence is still being built: until it is, its frame (the postcard's shape, as every piece has) holds its text.
-       The piece will play in #work; the text can then move to About. */
-    html, body { background: var(--surround); overflow: hidden; }
-    #work { background: var(--paper); color: var(--ink); overflow: hidden; }
-    .xread { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; padding: clamp(26px, 7%, 84px) clamp(24px, 7.5%, 104px); }
-    .xread h1 { margin: 0; font: 700 clamp(30px, 3.2vw, 56px)/1 var(--display); }
-    .xread .status { margin: .9em 0 2.2em; font-size: var(--small); letter-spacing: .2em; text-transform: uppercase; color: var(--soft); }
-    .xread .body { column-gap: clamp(28px, 4%, 64px); }
-    .xread .body p { margin: 0 0 1em; font: 400 clamp(15px, .95vw + 2px, 19px)/1.55 var(--sans); break-inside: avoid-column; }
-    #work.is-wide .xread .body { column-count: 2; }
-  </style>
-</head>
-<body>
-  <nav class="xrail" aria-label="Turning Point">
-    <a class="xback" href="../../index.html#explore">Back</a>
-    <button type="button" class="xcard" id="postcard" title="Download this page as a postcard (PDF)">Postcard</button>
-  </nav>
-
-  <main id="work">
-    <article class="xread">
-      <h1>Emergence</h1>
-      <p class="status">In progress — the piece will play here</p>
-      <div class="body">
-        <p>This sketch examines the idea of emergence through simple acts of rupture where a structure starts from a nucleus and disperses into unforeseen trajectories.</p>
-        <p>A turning point is a place of tension and negotiation. A place from where something new emerges, accumulating in latent force until that critical moment of the new. And what emerges here exceeds the sum of its parts, making its origins increasingly difficult to trace.</p>
-        <p>The name Delhi itself, which we imbue with so much significance, comes from such unsettled origins, ever evolving in the imaginations of all who have laid claim to the city. And true to its unsettled name, Delhi has remained a city in perpetual negotiation with itself, like a wobbling pillar of time, bearing successive kingdoms and cultures that have converged and flourished here.</p>
-        <p>It is this unreadability of origins, made visible only in retrospect, that allows us to make room for plurality. Here, we hold the past, present and future together without needing to resolve history into a singular sequence of causes and consequences. To recognise that what emerges is never entirely contained within what preceded it.</p>
-      </div>
-    </article>
-  </main>
-
-  <script src="../shared/explore.js?v=20261126a"></script>
-  <script src="../../js/postcard.js?v=20261126a"></script>
-  <script src="../shared/postcard.js?v=20261126b"></script>
-  <script>
-    const work = document.getElementById("work");
-    function frame() {
-      const m = TPX.upright() ? 56 : Math.round(innerHeight * 0.03);
-      const r = TPX.fit({ top: m, bottom: m, side: innerWidth > 820 ? 170 : 8 });
-      TPX.place(work, r); TPX.rail(r);
-      work.classList.toggle("is-wide", !r.upright && r.w > 720);
-    }
-    frame(); addEventListener("resize", frame);
-    // the postcard's front: the title and words, typeset (as many paragraphs as fit)
-    const paras = [...document.querySelectorAll(".xread .body p")].map(p => p.textContent);
-    TPPostcard.attach(document.getElementById("postcard"),
-      () => TPPostcard.textFront(document.querySelector(".xread h1").textContent, paras, 1800, 1200), "emergence", { stamp: "assets/img/postcard/template-stamp.jpg" });
-  </script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#8a8a8a" />
+    <title>Emergence — Turning Point</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+<!-- Creature paper: forty square fragments cut from the maps in the author's own MapTextures2 collection. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Noto+Serif:ital,wght@1,700&family=Roboto:wght@400&family=Source+Sans+3:wght@500&display=swap">
+    <link rel="stylesheet" href="./assets/index.css?v=50adeb67">
+    <style>
+      /* About (top right, as on the other explorations): the text of the piece in a panel on the right */
+      #aboutBtn { position: fixed; z-index: 12; top: 18px; right: 22px; padding: 6px 0; background: none; border: 0; cursor: pointer;
+        font: 500 11px/1 "Source Sans 3", "Helvetica Neue", Arial, sans-serif; letter-spacing: .24em; text-transform: uppercase; color: #2e2e2e; }
+      #aboutBtn:hover, #aboutBtn:focus-visible { color: #fff; outline: none; }
+      #about { box-sizing: border-box; position: fixed; z-index: 11; top: 52px; right: 22px; width: min(380px, calc(100vw - 44px)); max-height: calc(100dvh - 74px);
+        overflow-y: auto; overscroll-behavior: contain; padding: 1.2em 1.3em; background: rgba(255, 255, 255, .96);
+        font: 400 clamp(15px, .6rem + .5vw, 19px)/1.45 Roboto, Arial, sans-serif; color: #5d5853;
+        opacity: 0; transform: translateY(-8px); pointer-events: none; transition: opacity .5s cubic-bezier(.65,.02,.2,1), transform .6s cubic-bezier(.65,.02,.2,1); }
+      #about.is-open { opacity: 1; transform: none; pointer-events: auto; }
+      #about p { margin: 0 0 .8em; }
+      #about p:last-child { margin-bottom: 0; }
+    </style>
+  </head>
+  <body>
+<div id="stage"></div>
+<nav id="site" aria-label="Site"><a id="back" href="../../index.html#explore">Back</a><span id="kind">Postcard</span></nav>
+<canvas id="ink" aria-hidden="true"></canvas>
+<div id="win" aria-hidden="true"><div id="arch"></div></div>
+<div id="ferns" aria-hidden="true"></div>
+<div id="loading">folding paper…</div>
+<div class="tools">
+  <button id="snd" type="button" aria-pressed="true">sound on</button>
+  <button id="again" type="button">start over</button>
+  <a id="lvl" href="editor.html">level</a>
+  <button id="cfgBtn" type="button" aria-expanded="false" aria-controls="cfg">edit</button>
+</div>
+<section id="cfg" aria-label="Settings">
+  <header>
+    <div class="tabs" role="tablist" aria-label="Settings view">
+      <button id="tabOdds" type="button" role="tab" aria-selected="true" aria-controls="cfgOdds">Percentages</button>
+      <button id="tabJson" type="button" role="tab" aria-selected="false" aria-controls="cfgJson">All settings</button>
+    </div>
+    <button id="cfgClose" type="button">close</button>
+  </header>
+  <div id="cfgOdds" role="tabpanel" aria-labelledby="tabOdds"></div>
+  <div id="cfgJson" role="tabpanel" aria-labelledby="tabJson" hidden>
+    <p>Every setting as JSON. Valid changes apply as you type. Odds are shares: they needn’t add up to 1, and 0 switches a thing off.</p>
+    <textarea id="cfgText" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Settings as JSON"></textarea>
+  </div>
+  <div class="row"><span id="cfgMsg" role="status"></span><button id="cfgCopy" type="button">copy</button><button id="cfgReset" type="button">defaults</button></div>
+</section>
+<button id="aboutBtn" type="button" aria-expanded="false" aria-controls="about">About</button>
+<aside id="about" aria-label="About Emergence">
+  <p>This sketch examines the idea of emergence through simple acts of rupture where a structure starts from a nucleus and disperses into unforeseen trajectories.</p>
+  <p>A turning point is a place of tension and negotiation. A place from where something new emerges, accumulating in latent force until that critical moment of the new. And what emerges here exceeds the sum of its parts, making its origins increasingly difficult to trace.</p>
+  <p>The name Delhi itself, which we imbue with so much significance, comes from such unsettled origins, ever evolving in the imaginations of all who have laid claim to the city. And true to its unsettled name, Delhi has remained a city in perpetual negotiation with itself, like a wobbling pillar of time, bearing successive kingdoms and cultures that have converged and flourished here.</p>
+  <p>It is this unreadability of origins, made visible only in retrospect, that allows us to make room for plurality. Here, we hold the past, present and future together without needing to resolve history into a singular sequence of causes and consequences. To recognise that what emerges is never entirely contained within what preceded it.</p>
+</aside>
+<div id="talk" aria-live="polite"></div>
+<div id="hint" aria-live="polite"></div>
+<!-- three.js r128 is kept in assets/, so the piece needs nothing from outside the site but its fonts -->
+<script src="./assets/three.min.js?v=eb854986"></script>
+<script src="./assets/core.js?v=4eb18360"></script>
+<script src="./assets/environment-sequence.js?v=89194217"></script>
+<script src="./assets/cell-sequence.js?v=575c4f3b"></script>
+<script src="./assets/jali-sequence.js?v=2c0d64a5"></script>
+<script src="./assets/transitions.js?v=b4ce51a8"></script>
+<script src="./assets/shader.js?v=ecbd8fc5"></script>
+<script src="./assets/cell-bugs.js?v=17d468ee"></script>
+<script src="./assets/ui.js?v=1d836edb"></script>
+<script src="./assets/main.js?v=e6b417b9"></script>
+<script>
+  // About: open and close the text on the right
+  (function () {
+    const btn = document.getElementById("aboutBtn"), panel = document.getElementById("about");
+    btn.addEventListener("click", () => {
+      const open = panel.classList.toggle("is-open");
+      btn.setAttribute("aria-expanded", open); btn.textContent = open ? "Close" : "About";
+    });
+  })();
+</script>
+  </body>
 </html>
