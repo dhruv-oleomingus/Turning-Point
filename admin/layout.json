@@ -1,7 +1,7 @@
 {
   "app": "turning-point-layout",
   "version": 2,
-  "savedAt": 1795951329690,
+  "savedAt": 1795956305058,
   "viewport": {
     "w": 1920,
     "h": 1080
@@ -139,8 +139,8 @@
           "locked": false,
           "tp": {
             "draw": "mix",
-            "outlines": 0.4,
-            "empty": 0.1,
+            "outlines": 0.55,
+            "empty": 0.18,
             "holes": "edges",
             "blocks": "mixed",
             "scale": "varied",

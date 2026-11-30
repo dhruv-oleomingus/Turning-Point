@@ -1,5 +1,5 @@
 /* =====================================================================
-   css/layout.css — written by admin/layout.html (2026-11-29 16:52).
+   css/layout.css — written by admin/layout.html (2026-11-29 18:15).
    Loaded after style.css, so everything here wins. Don't edit by hand:
    change the layout in the console and press "Save to site" again.
    To go back to style.css alone, delete this file (or empty it).
@@ -87,8 +87,8 @@
     width: calc(6 * var(--u));
     height: calc(8 * var(--u));
     --tp-draw: mix;
-    --tp-outlines: 0.4;
-    --tp-empty: 0.1;
+    --tp-outlines: 0.55;
+    --tp-empty: 0.18;
     --tp-holes: edges;
     --tp-blocks: mixed;
     --tp-scale: varied;
