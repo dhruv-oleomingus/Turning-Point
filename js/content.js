@@ -77,16 +77,6 @@ window.SITE = {
           "href": "explorations/confluence/index.html",
           "thumb": "assets/img/explore/confluence.jpg",
           "status": "In progress"
-        },
-        {
-          "type": "project",
-          "index": "06",
-          "title": "Confluence 2",
-          "text": "A cube covered in the pattern, in the middle of an empty page. Peel its skin away and the city inside shows through, turning as you move.",
-          "href": "explorations/confluence-2/index.html",
-          "thumb": "assets/img/explore/confluence.jpg",
-          "status": "Experiment",
-          "off": false
         }
       ],
       "layout": "horizontal"
