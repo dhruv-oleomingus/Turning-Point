@@ -49,6 +49,7 @@ window.TPPeel = (function () {
   uniform sampler2D uPieces;   // what the cut shapes show ("pieces", or the surface again)
   uniform vec4 uGM; uniform vec4 uPM;   // where each image lies: left, top, width, height (frame css px, covering it)
   uniform vec2 uRes; uniform float uDpr; uniform vec2 uSize;   // canvas px; css px per device px; frame css px
+  uniform vec3 uView;   // the part of the sheet in view: its top-left (frame px) and how close (1: all of it)
   uniform vec2 uGrid; uniform float uCell; uniform float uThr;
   uniform int uPid; uniform vec2 uF; uniform vec2 uU; uniform float uR; uniform vec2 uFly; uniform float uFA; uniform float uSpin; uniform vec2 uPiv; uniform float uDet;   // uDet 1: it has come away, the part still flat comes with it
   uniform int uHover; uniform vec2 uPtr; uniform float uGrown;
@@ -116,7 +117,7 @@ window.TPPeel = (function () {
   float flapHere(vec2 q){ vec3 c; return flapAt(q, c); }
 
   void main(){
-    vec2 q = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uDpr;
+    vec2 q = uView.xy + vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uDpr / uView.z;
     // the sheet
     float b = bAt(q), inS = ins(b) * uGrown;
     int id = labAt(q);
@@ -162,7 +163,7 @@ window.TPPeel = (function () {
     if (!vs || !fs) return api;
     const prog = gl.createProgram(); gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.bindAttribLocation(prog, 0, "aPos"); gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.warn(gl.getProgramInfoLog(prog)); return api; }
-    const U = {}; ["uB", "uLab", "uGone", "uGround", "uPieces", "uGM", "uPM", "uRes", "uDpr", "uSize", "uGrid", "uCell", "uThr", "uPid", "uF", "uU", "uR", "uFly", "uFA", "uSpin", "uPiv", "uDet", "uHover", "uPtr", "uGrown"].forEach(n => U[n] = gl.getUniformLocation(prog, n));
+    const U = {}; ["uB", "uLab", "uGone", "uGround", "uPieces", "uGM", "uPM", "uRes", "uDpr", "uSize", "uView", "uGrid", "uCell", "uThr", "uPid", "uF", "uU", "uR", "uFly", "uFA", "uSpin", "uPiv", "uDet", "uHover", "uPtr", "uGrown"].forEach(n => U[n] = gl.getUniformLocation(prog, n));
     const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
     const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
@@ -189,6 +190,7 @@ window.TPPeel = (function () {
     let Bv = null, lab = null, labD = null, cells = [], gone = new Uint8Array(65536), nLab = 0;
     let growing = false, grown = 0, frame = 0;
     let peel = null;                 // { id, G, P, L, u, R, F, phase: "hand" | "back" | "fall", t0, from, to, fly, fa }
+    let view = { x: 0, y: 0, z: 1 };   // closer in (scrolling): the page shows view.z times closer, from (view.x, view.y)
     let hover = 0, ptr = { x: 0, y: 0 }, dirty = true, raf = 0;
     const R0 = () => Math.max(9, Math.min(24, cell * 2.6));
 
@@ -433,7 +435,7 @@ window.TPPeel = (function () {
       const bind = (unit, t, name) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(U[name], unit); };
       bind(0, tB, "uB"); bind(1, tLab, "uLab"); bind(2, tGone, "uGone"); bind(3, ground.t, "uGround"); bind(4, pieces.t, "uPieces");
       gl.uniform4fv(U.uGM, cover(ground)); gl.uniform4fv(U.uPM, cover(pieces));
-      gl.uniform2f(U.uRes, canvas.width, canvas.height); gl.uniform1f(U.uDpr, dpr); gl.uniform2f(U.uSize, fw, fh);
+      gl.uniform2f(U.uRes, canvas.width, canvas.height); gl.uniform1f(U.uDpr, dpr); gl.uniform3f(U.uView, view.x, view.y, view.z); gl.uniform2f(U.uSize, fw, fh);
       gl.uniform2f(U.uGrid, W, H); gl.uniform1f(U.uCell, cell); gl.uniform1f(U.uThr, THRESH * B_SCALE);
       const pe = peel;
       gl.uniform1i(U.uPid, pe ? pe.id : -1);
@@ -452,6 +454,7 @@ window.TPPeel = (function () {
       redraw() { dirty = true; kick(); },
       holes() { let n = 0; for (let i = 1; i <= nLab; i++) n += gone[i]; return n; },
       shapes() { return nLab; },
+      setView(x, y, z) { view = { x, y, z }; dirty = true; kick(); },
       isGrowing: () => growing,
       peeling: () => !!peel,
       state: () => peel && { phase: peel.phase, fly: peel.fly, piv: peel.piv, rad: peel.rad, L: peel.L },   // for testing

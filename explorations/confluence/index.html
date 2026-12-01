@@ -41,7 +41,7 @@
     <p>All surfaces that bind our world together offer this porosity as a counter to absolute containment. Like a newspaper being used to wrap food as the oil permeates out of it; chemicals, sweat, and body heat permeating through the skin; brick structures that breathe with the seasons, water and organisms, gases permeating through the crust of our planet. All negotiating the boundaries of containment.</p>
     <p>Delhi itself has always been in the process of percolating outwards. Seeping through the boundaries that keep getting drawn and redrawn to define it. The markets of old Delhi are built on fragmented walls and boundaries of an empire (Kashmere Gate, Ajmeri Gate). On the streets of Delhi two distinct languages lost their boundaries, they seeped into each other and Urdu was formed.</p>
     <p>As you peel past the surface of this piece you find places in Delhi that have leaked out of containment. Spaces of discourse and protests, or archaic spaces in a transition between private and public. Courtyards and colonnades, places of informal gatherings and domestic negotiations. Small places that make it possible for a city to breathe, for the solidity of its walls and institutions to be challenged — permeating the exchange of art, ideas, histories and stories. Where the dominant doctrine can be peeled away to reveal the raw flesh of the future.</p>
-    <p><em>Drag a shape to peel it away. Move across the holes to look around behind, and scroll to move in closer.</em></p>
+    <p><em>Drag a shape to peel it away. Move across the holes to look around behind, and scroll to come closer.</em></p>
   </aside>
 
   <main id="work">
@@ -58,7 +58,7 @@
   <script src="../shared/explore.js?v=20261126a"></script>
   <script src="../../js/rd.js?v=20261125f"></script>
   <script src="art.js?v=20261130d"></script>
-  <script src="peel.js?v=20261130d"></script>
+  <script src="peel.js?v=20261201b"></script>
   <script src="../../js/postcard.js?v=20261126a"></script>
   <script src="../shared/postcard.js?v=20261126b"></script>
   <script>
@@ -75,7 +75,7 @@
     let dio = null;
     if (manifest.diorama) {
       try {
-        const mod = await import("./diorama.js?v=20261201a");
+        const mod = await import("./diorama.js?v=20261201b");
         dio = await mod.create(dioC, manifest.diorama);
         dioC.hidden = false; artC.hidden = true;
         work.style.background = manifest.diorama.background || "#2b2f3a";
@@ -108,22 +108,35 @@
       }
     }
 
-    // the pointer: the picture's layers follow it, eased (−1 … 1 across the frame); scrolling moves the
-    // camera in towards the scene, or back a little (Z: −1 … 1, 0 where it starts), eased too
-    const P = { x: 0, y: 0, tx: 0, ty: 0 }, Z = { v: 0, t: 0 };
+    // the pointer: the picture's layers follow it, eased (−1 … 1 across the frame). Scrolling goes closer to the
+    // whole composition, sheet and picture together, towards the pointer (V: the part in view, eased)
+    const P = { x: 0, y: 0, tx: 0, ty: 0 }, V = { x: 0, y: 0, z: 1, tx: 0, ty: 0, tz: 1 };
+    const MAX_ZOOM = 4;
+    window.TPConfluenceView = V;   // for testing
     let raf = 0;
-    function paint() { if (dio) dio.draw(P.x, P.y, Z.v); else if (art) art.draw(ag, P.x, P.y); }
+    function paint() {
+      if (sheet.ok) sheet.setView(V.x, V.y, V.z);
+      if (dio) { dio.setView(V.x, V.y, V.z); dio.draw(P.x, P.y); } else if (art) art.draw(ag, P.x, P.y);
+    }
     function loop() {
       raf = 0;
-      P.x += (P.tx - P.x) * .12; P.y += (P.ty - P.y) * .12; Z.v += (Z.t - Z.v) * .1;
+      P.x += (P.tx - P.x) * .12; P.y += (P.ty - P.y) * .12;
+      // ease the zoom in its own terms (log), keeping the point under the pointer where it is
+      const lz = Math.log(V.z) + (Math.log(V.tz) - Math.log(V.z)) * .15;
+      V.z = Math.abs(V.tz - Math.exp(lz)) < .0005 ? V.tz : Math.exp(lz);
+      V.x += (V.tx - V.x) * .15; V.y += (V.ty - V.y) * .15;
       paint();
-      if (Math.abs(P.tx - P.x) > .0005 || Math.abs(P.ty - P.y) > .0005 || Math.abs(Z.t - Z.v) > .0005) raf = requestAnimationFrame(loop);
+      if (Math.abs(P.tx - P.x) > .0005 || Math.abs(P.ty - P.y) > .0005 || V.z !== V.tz || Math.abs(V.tx - V.x) > .05 || Math.abs(V.ty - V.y) > .05) raf = requestAnimationFrame(loop);
     }
     // on the whole page, not just the frame, so the scroll is never lost to the grey round it
     addEventListener("wheel", e => {
-      if (!dio || e.ctrlKey || e.target.closest("#info")) return;   // pinch-zoom and the About text keep their own scrolling
+      if (e.ctrlKey || e.target.closest("#info")) return;   // pinch-zoom and the About text keep their own scrolling
       e.preventDefault();
-      Z.t = Math.max(-1, Math.min(1, Z.t + e.deltaY * (e.deltaMode ? 33 : 1) * .0015));   // scrolling down moves in, up moves back
+      // scrolling down goes closer, up back out (never further than the whole frame); the point under the pointer stays put
+      const r = work.getBoundingClientRect(), px = Math.max(0, Math.min(fw, e.clientX - r.left)), py = Math.max(0, Math.min(fh, e.clientY - r.top));
+      const cx = V.tx + px / V.tz, cy = V.ty + py / V.tz;   // the point under the pointer, in the composition
+      V.tz = Math.max(1, Math.min(MAX_ZOOM, V.tz * Math.exp(e.deltaY * (e.deltaMode ? 33 : 1) * .0025)));
+      V.tx = Math.max(0, Math.min(fw - fw / V.tz, cx - px / V.tz)); V.ty = Math.max(0, Math.min(fh - fh / V.tz, cy - py / V.tz));
       if (!raf) raf = requestAnimationFrame(loop);
     }, { passive: false });
     const local = e => { const r = work.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
@@ -131,10 +144,11 @@
       P.tx = Math.max(-1, Math.min(1, p.x / fw * 2 - 1)); P.ty = Math.max(-1, Math.min(1, p.y / fh * 2 - 1));
       if (!raf) raf = requestAnimationFrame(loop);
     }
-    addEventListener("pointermove", e => { const p = local(e); aim(p); if (sheet.ok) sheet.move(p.x, p.y); });
+    const inComp = p => ({ x: V.x + p.x / V.z, y: V.y + p.y / V.z });   // a point on the frame → where it is on the sheet, closer in
+    addEventListener("pointermove", e => { const p = local(e); aim(p); if (sheet.ok) { const c = inComp(p); sheet.move(c.x, c.y); } });
     sheetC.addEventListener("pointerdown", e => {
-      const p = local(e);
-      if (sheet.ok && sheet.down(p.x, p.y)) { sheetC.setPointerCapture(e.pointerId); sheetC.style.cursor = "grabbing"; }
+      const p = local(e), c = inComp(p);
+      if (sheet.ok && sheet.down(c.x, c.y)) { sheetC.setPointerCapture(e.pointerId); sheetC.style.cursor = "grabbing"; }
       aim(p);
     });
     const release = () => { if (sheet.ok) sheet.up(); sheetC.style.cursor = ""; };
@@ -159,7 +173,7 @@
       const s = 1800 / Math.max(fw, fh), w = Math.round(fw * s), h = Math.round(fh * s);
       const out = document.createElement("canvas"); out.width = w; out.height = h;
       const g = out.getContext("2d");
-      if (dio) { dio.draw(P.x, P.y, Z.v); g.drawImage(dioC, 0, 0, w, h); } else art.draw(g, P.x, P.y);
+      if (dio) { dio.draw(P.x, P.y); g.drawImage(dioC, 0, 0, w, h); } else art.draw(g, P.x, P.y);
       g.drawImage(sheetC, 0, 0, w, h);
       return out;
     }

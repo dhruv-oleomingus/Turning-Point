@@ -94,7 +94,11 @@ async function create(canvas, o, onReady) {
     cam.updateProjectionMatrix();
   }
   const dolly = o.dolly != null ? o.dolly : .7;
+  // closer in (scrolling): only a part of the frame in view, from (x, y), z times closer — the same as the sheet in front
+  let vx = 0, vy = 0, vz = 1;
+  function setView(x, y, z) { vx = x; vy = y; vz = z; }
   function draw(mx, my, dz = 0) {
+    if (vz > 1.0001) cam.setViewOffset(w, h, vx, vy, w / vz, h / vz); else cam.clearViewOffset();
     const z = Math.max(-1, Math.min(1, dz)), inn = z >= 0 ? z * dolly : z * (o.back != null ? o.back : .3), k = 1 - Math.max(0, inn);   // closer in, the same turn of the head is a smaller sway
     cam.position.copy(home).addScaledVector(fwd, depth * inn).addScaledVector(right, mx * pan * k).addScaledVector(up, -my * lift * k);
     cam.up.copy(up);
@@ -102,7 +106,7 @@ async function create(canvas, o, onReady) {
     renderer.render(scene, cam);
   }
   onReady && onReady();
-  return { layout, draw, canvas };
+  return { layout, draw, setView, canvas };
 }
 
 window.TPDiorama = { create };
