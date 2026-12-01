@@ -23,11 +23,10 @@
     .xbar button, .xtools button { color: #2a2622; }   /* dark ink on the grey round the frame */
     .xbar button:hover { color: #fff; }
     #info { max-height: calc(100dvh - var(--m) * 4); overflow-y: auto; overscroll-behavior: contain; }   /* the whole text, scrolling if it runs long */
-    /* focus: looking around behind the sheet (moving the pointer) lets the sheet go soft and brings the
-       picture behind into focus; a click on the sheet brings it back */
-    #work canvas { transition: filter .5s var(--ease); }
-    #work.is-looking #sheet { filter: blur(clamp(1.6px, .2vw, 3px)); }
-    #work:not(.is-looking) #dio, #work:not(.is-looking) #art { filter: blur(clamp(.8px, .09vw, 1.5px)); }
+    /* while the camera behind is moving (turning with the pointer, or moving in as you scroll) the sheet goes
+       soft; it sharpens again as soon as the camera settles */
+    #sheet { transition: filter .35s var(--ease); }
+    #work.is-moving #sheet { filter: blur(clamp(1.4px, .18vw, 2.8px)); }
     .xtools button:hover { color: #fff; }
     .xtools button:disabled { opacity: .4; cursor: default; }
   </style>
@@ -46,7 +45,7 @@
     <p>All surfaces that bind our world together offer this porosity as a counter to absolute containment. Like a newspaper being used to wrap food as the oil permeates out of it; chemicals, sweat, and body heat permeating through the skin; brick structures that breathe with the seasons, water and organisms, gases permeating through the crust of our planet. All negotiating the boundaries of containment.</p>
     <p>Delhi itself has always been in the process of percolating outwards. Seeping through the boundaries that keep getting drawn and redrawn to define it. The markets of old Delhi are built on fragmented walls and boundaries of an empire (Kashmere Gate, Ajmeri Gate). On the streets of Delhi two distinct languages lost their boundaries, they seeped into each other and Urdu was formed.</p>
     <p>As you peel past the surface of this piece you find places in Delhi that have leaked out of containment. Spaces of discourse and protests, or archaic spaces in a transition between private and public. Courtyards and colonnades, places of informal gatherings and domestic negotiations. Small places that make it possible for a city to breathe, for the solidity of its walls and institutions to be challenged — permeating the exchange of art, ideas, histories and stories. Where the dominant doctrine can be peeled away to reveal the raw flesh of the future.</p>
-    <p><em>Drag a shape to peel it away. Move across the holes to look around behind — the sheet goes soft as you look; click it to bring it back into focus.</em></p>
+    <p><em>Drag a shape to peel it away. Move across the holes to look around behind, and scroll to move in closer.</em></p>
   </aside>
 
   <main id="work">
@@ -80,7 +79,7 @@
     let dio = null;
     if (manifest.diorama) {
       try {
-        const mod = await import("./diorama.js?v=20261130b");
+        const mod = await import("./diorama.js?v=20261201a");
         dio = await mod.create(dioC, manifest.diorama);
         dioC.hidden = false; artC.hidden = true;
         work.style.background = manifest.diorama.background || "#2b2f3a";
@@ -113,39 +112,38 @@
       }
     }
 
-    // the pointer: the picture's layers follow it, eased (−1 … 1 across the frame)
-    const P = { x: 0, y: 0, tx: 0, ty: 0 };
-    let raf = 0;
-    function paint() { if (dio) dio.draw(P.x, P.y); else if (art) art.draw(ag, P.x, P.y); }
+    // the pointer: the picture's layers follow it, eased (−1 … 1 across the frame); scrolling moves the
+    // camera in towards the scene (Z: 0 … 1), eased too. While either is moving, the sheet is soft.
+    const P = { x: 0, y: 0, tx: 0, ty: 0 }, Z = { v: 0, t: 0 };
+    let raf = 0, still = 0;
+    function paint() { if (dio) dio.draw(P.x, P.y, Z.v); else if (art) art.draw(ag, P.x, P.y); }
     function loop() {
       raf = 0;
-      P.x += (P.tx - P.x) * .12; P.y += (P.ty - P.y) * .12;
+      P.x += (P.tx - P.x) * .12; P.y += (P.ty - P.y) * .12; Z.v += (Z.t - Z.v) * .1;
       paint();
-      if (Math.abs(P.tx - P.x) > .0005 || Math.abs(P.ty - P.y) > .0005) raf = requestAnimationFrame(loop);
+      const moving = Math.abs(P.tx - P.x) > .004 || Math.abs(P.ty - P.y) > .004 || Math.abs(Z.t - Z.v) > .004;
+      if (moving) { clearTimeout(still); still = 0; work.classList.add("is-moving"); }
+      else if (work.classList.contains("is-moving") && !still) still = setTimeout(() => { still = 0; work.classList.remove("is-moving"); }, 120);
+      if (Math.abs(P.tx - P.x) > .0005 || Math.abs(P.ty - P.y) > .0005 || Math.abs(Z.t - Z.v) > .0005) raf = requestAnimationFrame(loop);
     }
+    work.addEventListener("wheel", e => {
+      if (!dio) return;
+      e.preventDefault();
+      Z.t = Math.max(0, Math.min(1, Z.t + e.deltaY * (e.deltaMode ? 33 : 1) * .0015));   // scrolling down moves in, up moves back
+      if (!raf) raf = requestAnimationFrame(loop);
+    }, { passive: false });
     const local = e => { const r = work.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
     function aim(p) {
       P.tx = Math.max(-1, Math.min(1, p.x / fw * 2 - 1)); P.ty = Math.max(-1, Math.min(1, p.y / fh * 2 - 1));
       if (!raf) raf = requestAnimationFrame(loop);
     }
-    // moving the mouse to look around (not while peeling): after a little travel, the focus racks to the picture behind
-    let travel = 0, last = null, peeling = false;
-    const LOOK_AFTER = 36;   // px of pointer travel before the sheet goes soft
-    addEventListener("pointermove", e => {
-      const p = local(e); aim(p); if (sheet.ok) sheet.move(p.x, p.y);
-      if (e.pointerType === "mouse" && !peeling && !e.buttons && last) {
-        travel += Math.hypot(e.clientX - last.x, e.clientY - last.y);
-        if (travel > LOOK_AFTER) work.classList.add("is-looking");
-      }
-      last = { x: e.clientX, y: e.clientY };
-    });
+    addEventListener("pointermove", e => { const p = local(e); aim(p); if (sheet.ok) sheet.move(p.x, p.y); });
     sheetC.addEventListener("pointerdown", e => {
-      work.classList.remove("is-looking"); travel = 0; peeling = true;   // a click on the sheet: back in focus
       const p = local(e);
       if (sheet.ok && sheet.down(p.x, p.y)) { sheetC.setPointerCapture(e.pointerId); sheetC.style.cursor = "grabbing"; }
       aim(p);
     });
-    const release = () => { if (sheet.ok) sheet.up(); sheetC.style.cursor = ""; peeling = false; travel = 0; };
+    const release = () => { if (sheet.ok) sheet.up(); sheetC.style.cursor = ""; };
     sheetC.addEventListener("pointerup", release);
     sheetC.addEventListener("pointercancel", release);
     // a phone tilted: the layers lean with it too
@@ -167,7 +165,7 @@
       const s = 1800 / Math.max(fw, fh), w = Math.round(fw * s), h = Math.round(fh * s);
       const out = document.createElement("canvas"); out.width = w; out.height = h;
       const g = out.getContext("2d");
-      if (dio) { dio.draw(P.x, P.y); g.drawImage(dioC, 0, 0, w, h); } else art.draw(g, P.x, P.y);
+      if (dio) { dio.draw(P.x, P.y, Z.v); g.drawImage(dioC, 0, 0, w, h); } else art.draw(g, P.x, P.y);
       g.drawImage(sheetC, 0, 0, w, h);
       return out;
     }

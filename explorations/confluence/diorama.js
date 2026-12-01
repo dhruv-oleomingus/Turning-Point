@@ -13,7 +13,10 @@
    as they are (unlit), cut out where they are transparent.
 
    const d = await TPDiorama.create(canvas, settings, onReady)
-   d.layout(w, h)  ·  d.draw(mx, my)   mx, my: pointer, −1 … 1
+   d.layout(w, h)  ·  d.draw(mx, my, dz)   mx, my: pointer, −1 … 1;
+   dz: 0 … 1, how far the camera has moved in towards the scene (scrolling;
+   "dolly" in art.json is how far 1 takes it, as a share of the way to the
+   point it looks at)
    ===================================================================== */
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -90,8 +93,10 @@ async function create(canvas, o, onReady) {
     cam.fov = THREE.MathUtils.radToDeg(2 * Math.atan(tv));
     cam.updateProjectionMatrix();
   }
-  function draw(mx, my) {
-    cam.position.copy(home).addScaledVector(right, mx * pan).addScaledVector(up, -my * lift);
+  const dolly = o.dolly != null ? o.dolly : .7;
+  function draw(mx, my, dz = 0) {
+    const inn = Math.max(0, Math.min(1, dz)) * dolly, k = 1 - inn;   // closer in, the same turn of the head is a smaller sway
+    cam.position.copy(home).addScaledVector(fwd, depth * inn).addScaledVector(right, mx * pan * k).addScaledVector(up, -my * lift * k);
     cam.up.copy(up);
     cam.lookAt(pivot);
     renderer.render(scene, cam);
