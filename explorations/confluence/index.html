@@ -23,10 +23,6 @@
     .xbar button, .xtools button { color: #2a2622; }   /* dark ink on the grey round the frame */
     .xbar button:hover { color: #fff; }
     #info { max-height: calc(100dvh - var(--m) * 4); overflow-y: auto; overscroll-behavior: contain; }   /* the whole text, scrolling if it runs long */
-    /* while the camera behind is moving (turning with the pointer, or moving in as you scroll) the sheet goes
-       soft; it sharpens again as soon as the camera settles */
-    #sheet { transition: filter .35s var(--ease); }
-    #work.is-moving #sheet { filter: blur(clamp(1.4px, .18vw, 2.8px)); }
     .xtools button:hover { color: #fff; }
     .xtools button:disabled { opacity: .4; cursor: default; }
   </style>
@@ -113,23 +109,21 @@
     }
 
     // the pointer: the picture's layers follow it, eased (−1 … 1 across the frame); scrolling moves the
-    // camera in towards the scene (Z: 0 … 1), eased too. While either is moving, the sheet is soft.
+    // camera in towards the scene, or back a little (Z: −1 … 1, 0 where it starts), eased too
     const P = { x: 0, y: 0, tx: 0, ty: 0 }, Z = { v: 0, t: 0 };
-    let raf = 0, still = 0;
+    let raf = 0;
     function paint() { if (dio) dio.draw(P.x, P.y, Z.v); else if (art) art.draw(ag, P.x, P.y); }
     function loop() {
       raf = 0;
       P.x += (P.tx - P.x) * .12; P.y += (P.ty - P.y) * .12; Z.v += (Z.t - Z.v) * .1;
       paint();
-      const moving = Math.abs(P.tx - P.x) > .004 || Math.abs(P.ty - P.y) > .004 || Math.abs(Z.t - Z.v) > .004;
-      if (moving) { clearTimeout(still); still = 0; work.classList.add("is-moving"); }
-      else if (work.classList.contains("is-moving") && !still) still = setTimeout(() => { still = 0; work.classList.remove("is-moving"); }, 120);
       if (Math.abs(P.tx - P.x) > .0005 || Math.abs(P.ty - P.y) > .0005 || Math.abs(Z.t - Z.v) > .0005) raf = requestAnimationFrame(loop);
     }
-    work.addEventListener("wheel", e => {
-      if (!dio) return;
+    // on the whole page, not just the frame, so the scroll is never lost to the grey round it
+    addEventListener("wheel", e => {
+      if (!dio || e.ctrlKey || e.target.closest("#info")) return;   // pinch-zoom and the About text keep their own scrolling
       e.preventDefault();
-      Z.t = Math.max(0, Math.min(1, Z.t + e.deltaY * (e.deltaMode ? 33 : 1) * .0015));   // scrolling down moves in, up moves back
+      Z.t = Math.max(-1, Math.min(1, Z.t + e.deltaY * (e.deltaMode ? 33 : 1) * .0015));   // scrolling down moves in, up moves back
       if (!raf) raf = requestAnimationFrame(loop);
     }, { passive: false });
     const local = e => { const r = work.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };

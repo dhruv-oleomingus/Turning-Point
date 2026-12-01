@@ -14,9 +14,9 @@
 
    const d = await TPDiorama.create(canvas, settings, onReady)
    d.layout(w, h)  ·  d.draw(mx, my, dz)   mx, my: pointer, −1 … 1;
-   dz: 0 … 1, how far the camera has moved in towards the scene (scrolling;
+   dz: −1 … 1, how far the camera has moved in towards the scene (scrolling;
    "dolly" in art.json is how far 1 takes it, as a share of the way to the
-   point it looks at)
+   point it looks at; −1 takes it back by "back" of that way)
    ===================================================================== */
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -95,7 +95,7 @@ async function create(canvas, o, onReady) {
   }
   const dolly = o.dolly != null ? o.dolly : .7;
   function draw(mx, my, dz = 0) {
-    const inn = Math.max(0, Math.min(1, dz)) * dolly, k = 1 - inn;   // closer in, the same turn of the head is a smaller sway
+    const z = Math.max(-1, Math.min(1, dz)), inn = z >= 0 ? z * dolly : z * (o.back != null ? o.back : .3), k = 1 - Math.max(0, inn);   // closer in, the same turn of the head is a smaller sway
     cam.position.copy(home).addScaledVector(fwd, depth * inn).addScaledVector(right, mx * pan * k).addScaledVector(up, -my * lift * k);
     cam.up.copy(up);
     cam.lookAt(pivot);
