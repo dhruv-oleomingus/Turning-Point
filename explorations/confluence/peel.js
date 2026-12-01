@@ -33,6 +33,9 @@ window.TPPeel = (function () {
   const SETTLE = 1900;       // ms a piece let go too soon takes to lie back down
   const PIECE = 0;           // tendrils longer than this (cells) are cut into pieces of about this size; 0: left whole, however long
   const FALL = 9.1;          // how fast a peeled piece falls (frame heights per second²)
+  const MIN_DOWN = .45;      // a strand peels downwards from its top: the pull must point at least this much down
+  const GRAB = .035;         // how near its top (share of the frame's height) a strand can be taken
+  const NUDGE = 44, NUDGE_MS = 1300;   // a tap anywhere else on it: its top folds down this far (px) and back, to show where to peel
   const KEEP = .6;           // let go with more than this share of a shape lifted, and it comes away —
   const KEEP_CELLS = 280;    // or this many cells of it (a long tendril needn't be pulled a third of its length)
   const B_SCALE = 2;         // the pattern's B (≈ 0 … .5) × this, stored 0 … 1
@@ -189,7 +192,8 @@ window.TPPeel = (function () {
     let W = 0, H = 0, fw = 0, fh = 0, cell = 1, dpr = 1;
     let Bv = null, lab = null, labD = null, cells = [], gone = new Uint8Array(65536), nLab = 0;
     let growing = false, grown = 0, frame = 0;
-    let peel = null;                 // { id, G, P, L, u, R, F, phase: "hand" | "back" | "fall", t0, from, to, fly, fa }
+    let tops = [null];               // each strand's top (frame px)
+    let peel = null;                 // { id, G, P, L, u, R, F, phase: "hand" | "back" | "fall" | "nudge", t0, from, to, fly, fa }
     let view = { x: 0, y: 0, z: 1 };   // closer in (scrolling): the page shows view.z times closer, from (view.x, view.y)
     let hover = 0, ptr = { x: 0, y: 0 }, dirty = true, raf = 0;
     const R0 = () => Math.max(9, Math.min(24, cell * 2.6));
@@ -281,6 +285,13 @@ window.TPPeel = (function () {
           const l = lab[yy * W + xx]; if (l) { labD[k] = l; break; }
         }
       }
+      // each strand's top: where it is taken from (its highest point; across its middle if it is flat there)
+      tops = [null];
+      for (let c = 1; c < cells.length; c++) {
+        let ty = H, x0 = W, x1 = -1;
+        for (const k of cells[c]) { const y = (k / W) | 0, x = k % W; if (y < ty) { ty = y; x0 = x1 = x; } else if (y === ty) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); } }
+        tops.push({ x: ((x0 + x1) / 2 + .5) * cell, y: ty * cell });
+      }
       uploadLabels();
     }
     function find4() {
@@ -333,9 +344,14 @@ window.TPPeel = (function () {
     const lerp = (a, b, t) => a + (b - a) * t;
     const easeOut = t => 1 - Math.pow(1 - t, 3);
     function setFold(pe) {
-      const dx = pe.P.x - pe.G.x, dy = pe.P.y - pe.G.y, L = Math.hypot(dx, dy);
-      if (L > .5) pe.u = { x: dx / L, y: dy / L };
-      pe.L = L; pe.R = pe.phase === "hand" ? Math.min(R0(), L * .25) : R0();
+      const dx = pe.P.x - pe.G.x, dy = pe.P.y - pe.G.y;
+      let L = Math.hypot(dx, dy);
+      if (L > .5) {   // always downwards: a pull to the side or up only peels as far as it also goes down
+        let ux = dx / L, uy = dy / L;
+        if (uy < MIN_DOWN) { uy = MIN_DOWN; ux = (ux < 0 ? -1 : 1) * Math.sqrt(1 - uy * uy); }
+        pe.u = { x: ux, y: uy }; L = Math.max(0, dx * ux + dy * uy);
+      }
+      pe.L = L; pe.R = pe.phase === "hand" || pe.phase === "nudge" ? Math.min(R0(), L * .3) : R0();
       const d = (L + Math.PI * pe.R) / 2;
       pe.F = { x: pe.G.x + pe.u.x * d, y: pe.G.y + pe.u.y * d };
     }
@@ -360,16 +376,24 @@ window.TPPeel = (function () {
       pe.turn = (pe.u.x >= 0 ? 1 : -1) * (.5 + Math.random() * .7);
     }
 
+    const nearTop = (id, x, y) => { const t = tops[id]; return t && Math.hypot(x - t.x, y - t.y) <= Math.max(14, fh * GRAB); };
+    // a strand is peeled from its top, downwards. Taken anywhere else, its top folds down a little and back, to show where
     function down(x, y) {
-      const id = shapeAt(x, y); if (!id || peel) return false;
-      peel = { id, G: { x, y }, P: { x, y }, T: { x, y }, last: 0, u: { x: 1, y: 0 }, L: 0, R: 0, F: { x, y }, phase: "hand", fly: { x: 0, y: 0 }, fa: 1, spin: 0, piv: { x, y } };
+      const id = shapeAt(x, y); if (!id) return false;
+      if (peel && peel.phase !== "nudge") return false;
+      const t = tops[id];
+      if (!nearTop(id, x, y)) {
+        if (!peel) { peel = { id, G: { x: t.x, y: t.y }, P: { x: t.x, y: t.y }, T: { x: t.x, y: t.y }, last: 0, u: { x: 0, y: 1 }, L: 0, R: 0, F: { x: t.x, y: t.y }, phase: "nudge", t0: performance.now(), fly: { x: 0, y: 0 }, fa: 1, spin: 0, piv: { x: t.x, y: t.y } }; kick(); }
+        return false;
+      }
+      peel = { id, G: { x: t.x, y: t.y }, P: { x: t.x, y: t.y }, T: { x: t.x, y: t.y }, last: 0, u: { x: 0, y: 1 }, L: 0, R: 0, F: { x: t.x, y: t.y }, phase: "hand", fly: { x: 0, y: 0 }, fa: 1, spin: 0, piv: { x, y } };
       setFold(peel); dirty = true; kick();
       return true;
     }
     function move(x, y) {
       ptr = { x, y };
       if (peel && peel.phase === "hand") peel.T = { x, y };   // the fold creeps after it (tick)
-      else { const h = shapeAt(x, y); if (h !== hover) hover = h; canvas.style.cursor = h ? "grab" : ""; }
+      else { const h = shapeAt(x, y); if (h !== hover) hover = h; canvas.style.cursor = !h ? "" : nearTop(h, x, y) ? "grab" : "pointer"; }
       dirty = true; kick();
     }
     function up() {
@@ -414,6 +438,12 @@ window.TPPeel = (function () {
           dirty = true;
         }
         again = true;
+      } else if (peel && peel.phase === "nudge") {
+        // the top folds down and lies back again
+        const pe = peel, t = Math.min(1, (now - pe.t0) / NUDGE_MS), L = NUDGE * Math.sin(Math.PI * t) * (1 - .25 * t);
+        pe.P = { x: pe.G.x, y: pe.G.y + L }; setFold(pe);
+        if (t >= 1) peel = null;
+        dirty = true; again = true;
       } else if (peel && peel.phase !== "hand") {
         const pe = peel, dur = SETTLE, t = Math.min(1, (now - pe.t0) / dur), e = easeOut(t);
         const L = lerp(pe.from, pe.to, e);
