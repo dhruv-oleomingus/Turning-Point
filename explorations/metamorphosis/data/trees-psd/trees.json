@@ -1,0 +1,140 @@
+{
+ "doc": [
+  2528,
+  1684
+ ],
+ "background": "background",
+ "layers": [
+  {
+   "file": "01-grey-birch",
+   "name": "grey-birch",
+   "psd": "Layer 15",
+   "bbox": [
+    -33,
+    -54,
+    209,
+    1808
+   ],
+   "leafy": false,
+   "first": true
+  },
+  {
+   "file": "02-shelf-fungus",
+   "name": "shelf-fungus",
+   "psd": "Layer 5",
+   "bbox": [
+    1443,
+    -8,
+    2159,
+    1723
+   ],
+   "leafy": false,
+   "first": true
+  },
+  {
+   "file": "03-blue-trunk",
+   "name": "blue-trunk",
+   "psd": "Layer 4",
+   "bbox": [
+    1842,
+    -139,
+    2528,
+    1761
+   ],
+   "leafy": false,
+   "first": true
+  },
+  {
+   "file": "04-twig",
+   "name": "twig",
+   "psd": "Layer 11",
+   "bbox": [
+    1741,
+    -249,
+    2111,
+    1867
+   ],
+   "leafy": true,
+   "first": true
+  },
+  {
+   "file": "05-blue-trunk-2",
+   "name": "blue-trunk-2",
+   "psd": "Layer 6",
+   "bbox": [
+    1146,
+    -86,
+    1602,
+    1789
+   ],
+   "leafy": false,
+   "first": true
+  },
+  {
+   "file": "06-mossy-trunk",
+   "name": "mossy-trunk",
+   "psd": "Layer 9",
+   "bbox": [
+    -56,
+    -31,
+    1012,
+    1909
+   ],
+   "leafy": false,
+   "first": false
+  },
+  {
+   "file": "07-pale-birch",
+   "name": "pale-birch",
+   "psd": "Layer 10",
+   "bbox": [
+    1016,
+    -100,
+    1276,
+    1703
+   ],
+   "leafy": false,
+   "first": false
+  },
+  {
+   "file": "08-grey-branch",
+   "name": "grey-branch",
+   "psd": "Layer 12",
+   "bbox": [
+    119,
+    -54,
+    478,
+    1723
+   ],
+   "leafy": false,
+   "first": false
+  },
+  {
+   "file": "09-twig-2",
+   "name": "twig-2",
+   "psd": "Layer 16",
+   "bbox": [
+    2251,
+    -101,
+    2687,
+    1723
+   ],
+   "leafy": true,
+   "first": false
+  },
+  {
+   "file": "10-pale-birch-2",
+   "name": "pale-birch-2",
+   "psd": "Layer 14",
+   "bbox": [
+    817,
+    -154,
+    1036,
+    1723
+   ],
+   "leafy": false,
+   "first": false
+  }
+ ],
+ "note": "From 56b6aa5e-TREES.psd, back to front. bbox = [x0, y0, x1, y1] in the document. first: rises before the background."
+}

@@ -1,5 +1,7 @@
-// The reef: the composition of art/COMPOSITE.psd (exported by tools/export_reef_psd.py into data/reef-psd/:
+// The reef: the composition of art/COMPOSITE.psd (exported by tools/export_psd.py into data/reef-psd/:
 // its painted background, then its corals, back to front, each where it sits in the picture).
+// The same class draws the trees (TREES.psd → data/trees-psd/): barks instead of corals, no fish, its own
+// timing (TREES below), and the barks drift a little sideways, the front ones more, as you scroll.
 //
 // As you scroll:
 //   1. the first corals (the back ones, reef.json: first) slide up from below, in front of the turning column;
@@ -26,6 +28,18 @@ export const REEF = {
   sway: 0.006, leafSway: 0.035, stir: 3,   // sway at the top, × the coral's width; scrolling makes the leafy ones sway up to stir × more
   fishSize: 0.4,             // the fish's width, × the picture's width
   fishWeave: 1.6,            // how many times it goes behind and in front across the picture
+  drift: 0,                  // sideways drift of the front layer across the phase, × the picture's width
+};
+
+// the trees: the same steps without the fish, so the whole picture stays a little longer
+export const TREES = {
+  first: [0.0, 0.18],        // the first barks rise
+  background: [0.08, 0.24],  // the background rises behind them
+  rest: [0.14, 0.34],        // the rest of the barks
+  restOut: [0.66, 0.8], backgroundOut: [0.76, 0.88], firstOut: [0.82, 0.99],
+  stagger: 0.5,
+  sway: 0, leafSway: 0.02,   // the trunks stand still; the twigs (trees.json: leafy) sway a little
+  drift: 0.05,               // the barks slide sideways as you scroll, the front ones most (0: still)
 };
 
 const easeOut = (t) => 1 - (1 - t) ** 3, easeIn = (t) => t * t * t;
@@ -51,9 +65,10 @@ void main() { vec4 c = texture2D(uTex, vUv); if (c.a < 0.004) discard; gl_FragCo
 
 export class Reef {
   // spec: data/reef-psd/reef.json; textures: { background, layers: [...] } (in spec.layers' order);
-  // fish: { body, fin, rig } (data/fish)
-  constructor(frame, centreY, spec, textures, fish) {
+  // fish: { body, fin, rig } (data/fish), or null for none; timing: REEF, TREES or the like
+  constructor(frame, centreY, spec, textures, fish, timing = REEF) {
     this.spec = spec;
+    const T = this.T = timing;
     const [DW, DH] = spec.doc;
     this.aspect = DW / DH;
     this.group = new THREE.Group();
@@ -74,12 +89,14 @@ export class Reef {
     this.background = card(textures.background, 100);
     this.layers = spec.layers.map((L, i) => ({
       ...L, index: i,
-      mesh: card(textures.layers[i], 102 + i * 2, { sway: L.leafy ? REEF.leafSway : REEF.sway, leafy: L.leafy }),
+      mesh: card(textures.layers[i], 102 + i * 2, { sway: L.leafy ? T.leafSway : T.sway, leafy: L.leafy }),
     }));
     const firsts = this.layers.filter((L) => L.first), rest = this.layers.filter((L) => !L.first);
     firsts.forEach((L, k) => { L.group = 'first'; L.k = k / Math.max(1, firsts.length - 1); });
     rest.forEach((L, k) => { L.group = 'rest'; L.k = k / Math.max(1, rest.length - 1); });
 
+    this.fish = null;
+    if (!fish) return;
     // each layer's shape, small, for the fish (drawn from its picture once it has loaded)
     this.masks = this.layers.map((L) => {
       const cv = document.createElement('canvas'); cv.width = MASK_W; cv.height = MASK_H;
@@ -129,31 +146,34 @@ export class Reef {
     this.group.visible = on;
     if (!on) return;
     const W = Math.max(viewW, viewH * this.aspect), H = W / this.aspect;          // the picture covers the frame
+    const T = this.T;
     const span = (a, t0, t1) => clamp01((p - t0) / (t1 - t0));
     const rise = (r, k) => {                      // a group's window, each member starting a little after the last
-      const len = (r[1] - r[0]) * (1 - REEF.stagger), start = r[0] + (r[1] - r[0] - len) * k;
+      const len = (r[1] - r[0]) * (1 - T.stagger), start = r[0] + (r[1] - r[0] - len) * k;
       return [start, start + len];
     };
     const shownOf = (inR, outR, k, kOut) => {
       const a = rise(inR, k), b = rise(outR, kOut);
       return easeOut(span(0, a[0], a[1])) * (1 - easeIn(span(0, b[0], b[1])));
     };
-    this.place(this.background, [0, 0, ...this.spec.doc], shownOf(REEF.background, REEF.backgroundOut, 0, 0), W, H);
+    this.place(this.background, [0, 0, ...this.spec.doc], shownOf(T.background, T.backgroundOut, 0, 0), W, H);
+    const n = this.layers.length;
     for (const L of this.layers) {
-      const inR = L.group === 'first' ? REEF.first : REEF.rest, outR = L.group === 'first' ? REEF.firstOut : REEF.restOut;
+      const inR = L.group === 'first' ? T.first : T.rest, outR = L.group === 'first' ? T.firstOut : T.restOut;
       this.place(L.mesh, L.bbox, shownOf(inR, outR, L.k, 1 - L.k), W, H);      // going back: the front ones first
+      if (T.drift) L.mesh.position.x -= T.drift * W * (L.index + 1) / n * (p - 0.5);
       const u = L.mesh.material.uniforms; u.uTime.value = time; u.uStir.value = stir;
     }
 
     // the fish: across the picture, weaving between the layers
-    const f = span(0, ...REEF.fish), fishOn = f > 0 && f < 1;
+    if (!this.fish) return;
+    const f = span(0, ...T.fish), fishOn = f > 0 && f < 1;
     this.fish.mesh.visible = fishOn;
     if (!fishOn) return;
-    const fw = REEF.fishSize, fh = fw * this.aspect / this.fish.aspect;            // in the picture's 0 … 1
+    const fw = T.fishSize, fh = fw * this.aspect / this.fish.aspect;            // in the picture's 0 … 1
     const fx = -fw - 0.02 + f * (1 + 2 * fw + 0.04);
     const fy = 0.42 + 0.1 * Math.sin(f * Math.PI * 2.2) + 0.015 * Math.sin(clock * 0.9);
-    const n = this.layers.length;
-    const want = Math.round((n * 0.55) + (n * 0.4) * Math.sin(f * Math.PI * 2 * REEF.fishWeave));
+    const want = Math.round((n * 0.55) + (n * 0.4) * Math.sin(f * Math.PI * 2 * T.fishWeave));
     let tries = n;
     while (this.slot !== want && tries--) {                                         // move a step at a time,
       const next = this.slot + Math.sign(want - this.slot);                         // only through clear water

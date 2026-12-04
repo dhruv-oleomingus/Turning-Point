@@ -1,5 +1,6 @@
 // The column: four pillars of rotated arms, assembled from the low-poly model and repeated upwards so it
-// can turn like a screw for ever. Each arm reads two atlases laid out on the model's UVs:
+// can turn like a screw for ever. Each arm is remade as clay as it is placed (clay.js: every arm its own
+// shape), unless the page asks for the plain boxes. Each arm reads two atlases laid out on the model's UVs:
 //   models/textures_bold/{hi,lo}/atlas_*.webp – its paint (from art/atlas/*.png, published by
 //                                                 tools/make_atlas.py); it is perforated only where
 //                                                 the paint is transparent
@@ -9,6 +10,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { clayArm } from './clay.js';
 
 export const ROW_H = 0.3, HALF = 22 * ROW_H, PERIOD = 2 * HALF;
 const COPIES = 3;
@@ -31,7 +33,28 @@ export const U = {
   uCut: { value: LOOK.cut },
   uSpread: { value: 0 },
   uTip: { value: new THREE.Color('#ff48b0') },
+  uClay: { value: 1 },        // 1: a clay surface: soft hand-pressed bumps, a little mottled (0: plain; main.js, ?flat)
+  uClayBump: { value: 0.0026 }, // how deep the bumps look, in m
 };
+
+// the clay surface: value noise over the arm's own position (so it turns with it)
+const CLAY_GLSL = /* glsl */`
+uniform float uClay, uClayBump;
+float tpHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float tpNoise(vec3 x) {
+  vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(tpHash(i), tpHash(i + vec3(1,0,0)), f.x), mix(tpHash(i + vec3(0,1,0)), tpHash(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(tpHash(i + vec3(0,0,1)), tpHash(i + vec3(1,0,1)), f.x), mix(tpHash(i + vec3(0,1,1)), tpHash(i + vec3(1,1,1)), f.x), f.y), f.z);
+}
+float tpClayHeight(vec3 p) {
+  return 0.5 * tpNoise(p * 11.0) + 0.3 * tpNoise(p * 31.0 + 7.0) + 0.2 * tpNoise(p * 83.0 + 3.0);
+}
+vec3 tpPerturb(vec3 surfPos, vec3 n, vec2 dH, float faceDir) {
+  vec3 sx = normalize(dFdx(surfPos)), sy = normalize(dFdy(surfPos));
+  vec3 r1 = cross(sy, n), r2 = cross(n, sx);
+  float det = dot(sx, r1) * faceDir;
+  return normalize(abs(det) * n - sign(det) * (dH.x * r1 + dH.y * r2));
+}`;
 
 const VERT_HEAD = /* glsl */`
 varying vec3 vTpPos;
@@ -77,9 +100,14 @@ function patchColour(mat, field) {
       .replace('#include <common>', '#include <common>' + VERT_HEAD)
       .replace('#include <begin_vertex>', '#include <begin_vertex>' + VERT_BODY);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>' + FRAG_HEAD + `
+      .replace('#include <common>', '#include <common>' + FRAG_HEAD + CLAY_GLSL + `
 uniform float uSpread;
 uniform vec3 uTip;`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+if (uClay > 0.5) {
+  float h = tpClayHeight(vTpPos) * uClayBump;
+  normal = tpPerturb(-vViewPosition, normal, vec2(dFdx(h), dFdy(h)), faceDirection);
+}`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 if (tpInGap(vTpWorld)) discard;`)
       .replace('#include <map_fragment>', `
@@ -93,6 +121,7 @@ if (tpInGap(vTpWorld)) discard;`)
   // while spreading, the cut edges glow pink: the pattern turning into living skin
   float rim = smoothstep(uCut - 0.16, uCut - 0.01, f) * uSpread;
   diffuseColor.rgb = mix(diffuseColor.rgb, uTip, rim * 0.85);
+  if (uClay > 0.5) diffuseColor.rgb *= 0.93 + 0.1 * tpNoise(vTpPos * 5.0);   // clay is a little mottled
 }`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
 {
@@ -158,7 +187,8 @@ export class Structure {
   constructor() { this.group.add(this.stack); }
 
   // textures: (atlasName) => { field } (see main.js; the colour atlas is the material's map); an arm without an atlas is never cut
-  async load(gltf, textures) {
+  // clay: remake the arms as clay (clay.js); detail: 1, or less for fewer points (phones)
+  async load(gltf, textures, { clay = true, detail = 1 } = {}) {
     const root = gltf.scene;
     root.updateMatrixWorld(true);
     (root.getObjectByName('LP_Root') ?? root).getWorldPosition(this.axis);
@@ -187,8 +217,9 @@ export class Structure {
       const local = new THREE.Matrix4().makeTranslation(0, (s.row - 1) * ROW_H, 0).multiply(new THREE.Matrix4().makeRotationY(twist(s.row)));
       if (s.flipped) local.multiply(flip);
       const base = toAxis.clone().multiply(pivot.matrixWorld);
-      add(src.material, src.geometry.clone().applyMatrix4(base.clone().multiply(local)));
-      add(src.material, flipWinding(src.geometry.clone().applyMatrix4(base.clone().multiply(mirror).multiply(local))));
+      const arm = (copy) => clay ? clayArm(src.geometry, s.pillar * 1009 + s.row * 31 + copy * 503, detail) : src.geometry.clone();
+      add(src.material, arm(0).applyMatrix4(base.clone().multiply(local)));
+      add(src.material, flipWinding(arm(1).applyMatrix4(base.clone().multiply(mirror).multiply(local))));
     }
 
     const none = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);    // no field: never cut
@@ -204,6 +235,7 @@ export class Structure {
       const atlas = /LP_Atlas_(P\d_[A-Z])/.exec(mat.name)?.[1];
       const tex = atlas ? await textures(`atlas_${atlas}`) : null;
       if (mat.map) mat.map.anisotropy = 8;
+      if (U.uClay.value) { mat.roughness = 0.97; mat.metalness = 0; }   // matte, like clay
       const field = tex ? tex.field : none;
       patchColour(mat, field);
       const mesh = new THREE.InstancedMesh(g, mat, COPIES);

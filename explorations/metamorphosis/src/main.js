@@ -9,13 +9,16 @@
 //   reef   – the reef of art/COMPOSITE.psd: its back corals slide up in front of the column, its background
 //            slides up behind them and hides the column, the rest of the corals fill the picture, one
 //            fish weaves across between the layers; then all of it in reverse (reef.js)
+//   trees    – the same with the barks of TREES.psd (data/trees-psd/): the first barks rise, the background
+//            follows behind them, then the rest of the barks; they drift a little as you scroll; then all
+//            of it in reverse (reef.js, timing TREES)
 // The column keeps turning throughout. More interludes can be added as phases.
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Structure, LOOK, U } from './structure.js';
 import { School } from './school.js';
-import { Reef } from './reef.js';
+import { Reef, TREES } from './reef.js';
 import { Scroll } from './scroll.js';
 
 export const TIMELINE = {
@@ -24,6 +27,8 @@ export const TIMELINE = {
     { id: 'school', length: 7 },   // the fish arrive, pass and leave
     { id: 'turn', length: 2 },     // half a turn before the reef
     { id: 'reef', length: 14 },    // the reef rises, a fish crosses it, the reef sinks
+    { id: 'turn', length: 2 },     // half a turn before the trees
+    { id: 'trees', length: 10 },   // the barks rise, the forest stands a while, the barks sink
   ],
   turnsPerUnit: 0.25,  // turns of the column per scroll unit
 };
@@ -35,6 +40,10 @@ const PAPER = 0xfbfaf6;
 
 const params = new URLSearchParams(location.search);
 const LOW = params.get('q') === 'lo' || (params.get('q') !== 'hi' && (matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 820));
+// The arms are clay (clay.js); ?flat shows the plain boxes of the model instead.
+// ?stop: stop-motion: the column moves in steps, 12 a second, each a hair off, like an animated clay model
+const CLAY_ON = !params.has('flat');
+const STOP = params.has('stop') ? { fps: 12, jitter: 0.0025 } : null;
 const smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // The view the column is seen from (saved with the model, in Blender's axes).
@@ -103,13 +112,15 @@ async function start() {
   const texLoader = new THREE.TextureLoader(manager);
 
   // What the first view needs loads first: the column (model, paint, pattern fields) and the fish. The reef
-  // (about 3 MB) loads after the column is showing; it is needed only after the fish have passed.
-  const [spec, reefSpec] = await Promise.all([
+  // and the trees (about 3 and 2 MB) load after the column is showing; they are needed only later.
+  const [spec, reefSpec, treesSpec] = await Promise.all([
     fetch('data/scene.json').then((r) => r.json()),
     fetch('data/reef-psd/reef.json').then((r) => r.json()),
+    fetch('data/trees-psd/trees.json').then((r) => r.json()),
   ]);
   const frame = new Frame(spec);
   const q = LOW ? '-lo' : '';
+  U.uClay.value = CLAY_ON ? 1 : 0;
   const structure = new Structure();
   const [, fishTex, finTex, fishRig] = await Promise.all([
     new GLTFLoader(manager).loadAsync('models/structure_lowpoly.gltf').then((gltf) => structure.load(gltf, async (name) => {
@@ -117,7 +128,7 @@ async function start() {
       field.flipY = false;                              // glTF's UVs
       field.colorSpace = THREE.NoColorSpace;
       return { field };
-    })),
+    }, { clay: CLAY_ON, detail: LOW ? 0.55 : 1 })),
     texLoader.loadAsync(`data/fish/fish02${q}.webp`),
     texLoader.loadAsync(`data/fish/fish02-fin${q}.webp`),
     fetch('data/fish/fish02.json').then((r) => r.json()),
@@ -138,6 +149,15 @@ async function start() {
       { body: soloTex, fin: soloFin, rig: fishRig });
     scene.add(reef.group);
     if (window.tp) window.tp.reef = reef;
+  };
+  let trees = null;
+  const loadTrees = async () => {
+    const loader = new THREE.TextureLoader();
+    const tex = (f) => loader.loadAsync(`data/trees-psd/${f}${LOW ? '-lo' : ''}.${f === treesSpec.background ? 'jpg' : 'webp'}`);
+    const [bg, layers] = await Promise.all([tex(treesSpec.background), Promise.all(treesSpec.layers.map((L) => tex(L.file)))]);
+    trees = new Reef(frame, spec.viewCentreY, treesSpec, { background: bg, layers }, null, TREES);
+    scene.add(trees.group);
+    if (window.tp) window.tp.trees = trees;
   };
   scene.add(structure.group, school.group);
   structure.group.visible = params.get('hide') !== 'structure';
@@ -161,7 +181,7 @@ async function start() {
   addEventListener('resize', resize); new ResizeObserver(resize).observe(canvas); resize();
 
   const clock = new THREE.Clock();
-  let swim = 0, stir = 0, prev = scroll.value;
+  let swim = 0, stir = 0, prev = scroll.value, stopAt = -1, stopAngle = 0;
   const tick = () => {
     const dt = Math.min(clock.getDelta(), 0.1);
     const v = scroll.update(dt), speed = Math.abs(v - prev) / Math.max(dt, 1e-3); prev = v;
@@ -169,7 +189,10 @@ async function start() {
 
     const state = evaluate(v);
     const angle = v * TIMELINE.turnsPerUnit * Math.PI * 2;
-    structure.setScrew(angle);
+    if (STOP) {
+      if (clock.elapsedTime - stopAt >= 1 / STOP.fps) { stopAt = clock.elapsedTime; stopAngle = angle + (Math.random() - 0.5) * 2 * STOP.jitter; }
+      structure.setScrew(stopAngle);
+    } else structure.setScrew(angle);
 
     // the view
     const viewH = aspect < 1 ? VIEW.portraitWidthM / aspect : Math.max(VIEW.heightM, VIEW.widthM / aspect) / VIEW.zoomLandscape;
@@ -182,13 +205,15 @@ async function start() {
     school.update({ p: state.phase === 'school' ? state.t : -1, clock: swim, viewW, viewH });
     stir += (Math.min(1, speed * 0.8) - stir) * (1 - Math.exp(-3 * dt));     // how fast you scroll, smoothed
     reef?.update({ p: state.phase === 'reef' ? state.t : -1, time: clock.elapsedTime, viewW, viewH, stir, clock: swim });
+    trees?.update({ p: state.phase === 'trees' ? state.t : -1, time: clock.elapsedTime, viewW, viewH, stir });
 
     ui.update({ degrees: angle * 180 / Math.PI, showTitle: state.cycle === 0 && state.index === 0 && state.t < 0.25 });
     renderer.render(scene, camera);
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
-  loadReef().catch((e) => console.error('Metamorphosis: the reef did not load', e));
+  loadReef().catch((e) => console.error('Metamorphosis: the reef did not load', e))
+    .then(() => loadTrees()).catch((e) => console.error('Metamorphosis: the trees did not load', e));
   window.tp = { scroll, evaluate, structure, school, reef, TIMELINE, VIEW, LOOK, U };
 }
 
