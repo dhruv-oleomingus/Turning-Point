@@ -14,7 +14,8 @@
     2986,
     3128
    ],
-   "arms": 23
+   "arms": 23,
+   "web": "col-1.webp"
   },
   "2": {
    "file": "col-2.png",
@@ -22,7 +23,8 @@
     2986,
     2720
    ],
-   "arms": 20
+   "arms": 20,
+   "web": "col-2.webp"
   },
   "3": {
    "file": "col-3.png",
@@ -30,7 +32,8 @@
     2986,
     2312
    ],
-   "arms": 17
+   "arms": 17,
+   "web": "col-3.webp"
   },
   "4": {
    "file": "col-4.png",
@@ -38,7 +41,8 @@
     2986,
     2040
    ],
-   "arms": 15
+   "arms": 15,
+   "web": "col-4.webp"
   }
  },
  "arms": {

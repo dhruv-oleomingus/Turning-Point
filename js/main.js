@@ -115,7 +115,7 @@
   const rd = new TurningPattern(canvas, { texture: MAIN_TEXTURE, texturePx: 760 });
   if (!rd.ok) root.classList.add("no-webgl");
 
-  // The layer behind is a pre-rendered, seamless tile (assets/img/pattern-tile.png)
+  // The layer behind is a pre-rendered, seamless tile (assets/img/pattern-tile.webp)
   // shown by CSS (#bgpat) — it costs nothing at runtime. JS only places it.
   const bgEl = $("#bgpat");
   rd.onTexture = () => requestRender();
@@ -1017,21 +1017,21 @@
     setTimeout(() => panel.style.setProperty("--wait", "0ms"), T(waitMs + 300));
   }
 
-  /* Pictures that grow in through the reaction–diffusion pattern (assets/img/dissolve.png) — the opening
+  /* Pictures that grow in through the reaction–diffusion pattern (assets/img/dissolve.webp) — the opening
      text's dissolve, run the other way: each picture gets its own filter, whose threshold sweeps from
      nothing shown to all of it; then the filter is removed. Sections listed here use it. */
   const PATTERN_REVEAL = new Set(["structure"]);
   const REVEAL_TILE = 1100;   // px the pattern is drawn at on pictures: larger = bolder, fewer blobs (the opening text uses 460)
   let revealN = 0;
   // the pattern is loaded up front: a filter whose image isn't there yet shows the picture unfiltered
-  const dissolveImg = new Image(); dissolveImg.src = "assets/img/dissolve.png";
+  const dissolveImg = new Image(); dissolveImg.src = "assets/img/dissolve.webp";
   const dissolveReady = (dissolveImg.decode ? dissolveImg.decode() : Promise.resolve()).catch(() => {});
   function patternReveal(media, delay = 0) {
     if (reduced) { media.classList.add("is-shown"); return; }
     const id = "rdIn" + (++revealN);
     document.body.insertAdjacentHTML("beforeend",
       `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="${id}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">` +
-      `<feImage href="assets/img/dissolve.png" x="0" y="0" width="${REVEAL_TILE}" height="${REVEAL_TILE}" preserveAspectRatio="none" result="t"/><feTile in="t" result="tt"/>` +
+      `<feImage href="assets/img/dissolve.webp" x="0" y="0" width="${REVEAL_TILE}" height="${REVEAL_TILE}" preserveAspectRatio="none" result="t"/><feTile in="t" result="tt"/>` +
       `<feComponentTransfer in="tt" result="m"><feFuncA type="linear" slope="30" intercept="-30"/></feComponentTransfer>` +
       `<feComposite in="SourceGraphic" in2="m" operator="in"/></filter></svg>`);
     const svgEl = document.body.lastElementChild, fn = svgEl.querySelector("feFuncA");
@@ -1425,12 +1425,12 @@
       `<button class="preface__go" type="button" style="--p:${n + 1}">${pre.button || "Enter"} <span class="arrow">→</span></button>` +
       `<div class="preface__logos">` +
       `<span class="preface__org" style="--p:${n + 2}"><img src="assets/img/anu-logo.png" alt="Anant National University" width="560" height="224"></span>` +
-      `<span class="preface__biennale" style="--p:${n + 2.5}"><img src="assets/img/india-biennale-logo.png?v=3" alt="The India Biennale '26 — Art, Architecture, Design. Government of India, Ministry of Culture" width="1459" height="1005"></span>` +
+      `<span class="preface__biennale" style="--p:${n + 2.5}"><img src="assets/img/india-biennale-logo.webp" alt="The India Biennale '26 — Art, Architecture, Design. Government of India, Ministry of Culture" width="1459" height="1005"></span>` +
       `</div>` +
-      // the exit: the text is eaten away along a reaction-diffusion pattern (assets/img/dissolve.png:
+      // the exit: the text is eaten away along a reaction-diffusion pattern (assets/img/dissolve.webp:
       // an alpha map; the text survives where it is above a threshold that climbs from 0 to 1)
       `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="dissolve" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">` +
-      `<feImage href="assets/img/dissolve.png" x="0" y="0" width="460" height="460" preserveAspectRatio="none" result="t"/><feTile in="t" result="tt"/>` +
+      `<feImage href="assets/img/dissolve.webp" x="0" y="0" width="460" height="460" preserveAspectRatio="none" result="t"/><feTile in="t" result="tt"/>` +
       `<feComponentTransfer in="tt" result="m"><feFuncA type="linear" slope="30" intercept="1"/></feComponentTransfer>` +
       `<feComposite in="SourceGraphic" in2="m" operator="in"/></filter></svg>`;
     document.body.appendChild(el);

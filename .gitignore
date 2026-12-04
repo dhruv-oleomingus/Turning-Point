@@ -11,3 +11,7 @@ Thumbs.db
 # Local-only
 node_modules/
 *.log
+
+# Python
+__pycache__/
+*.pyc

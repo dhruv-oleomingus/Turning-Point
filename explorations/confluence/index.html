@@ -5,8 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Confluence — Turning Point</title>
   <link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
+  <!-- the fonts ../shared/explore.css imports, requested directly so they load in parallel (same URL) -->
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,700;1,700&family=Roboto:ital,wght@0,300;0,400;0,500;0,700;1,300;1,400&display=swap">
   <link rel="stylesheet" href="../shared/explore.css?v=20261204a">
-  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
   <style>
     /* Confluence: a reaction–diffusion pattern cut into a sheet; peel its pieces away and a picture shows
        through the holes, its layers sliding against each other as the pointer moves.

@@ -3,7 +3,7 @@
 //   models/textures_bold/{hi,lo}/atlas_*.webp – its paint (from art/atlas/*.png, published by
 //                                                 tools/make_atlas.py); it is perforated only where
 //                                                 the paint is transparent
-//   models/textures_bold/field/field_*.png     – the bold reaction–diffusion pattern, used only for the
+//   models/textures_bold/field/field_*.webp    – the bold reaction–diffusion pattern, used only for the
 //                                                 passage into the school: `spread` cuts it ever deeper
 //                                                 until the arms dissolve into lace, edged in pink
 

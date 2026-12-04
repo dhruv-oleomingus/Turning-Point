@@ -16,3 +16,13 @@
     Header unset Expires
   </FilesMatch>
 </IfModule>
+
+# Compress text files on the way out (pages, styles, scripts, data, SVG, 3D models): often 3–5× smaller.
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/plain application/javascript text/javascript application/json image/svg+xml model/gltf+json model/gltf-binary
+</IfModule>
+<IfModule mod_mime.c>
+  AddType image/webp .webp
+  AddType model/gltf+json .gltf
+  AddType model/gltf-binary .glb
+</IfModule>

@@ -10,8 +10,8 @@ The column is cut only where a paint-over file is transparent: paint transparenc
 bake
   art/atlas/atlas_P1_A.png …   2048 px, the paint-over files: the rust of the model's atlases, with the
                                new pattern already cut (transparent). Paint over them; keep the size.
-  models/textures_bold/field/field_P1_A.png …
-                               1024 px greyscale: the pattern itself, before it is cut (white = cut away
+  models/textures_bold/field/field_P1_A.webp …
+                               1024 px greyscale (lossless WebP): the pattern itself, before it is cut (white = cut away
                                first). The piece cuts it at LOOK.cut and lowers the cut for the spread.
                                Paint into these to change where the holes are (white adds holes).
   art/atlas/guides/…           the same with the faces outlined, for orientation.
@@ -157,7 +157,7 @@ def bake():
         guide.save(os.path.join(HERE, f'art/atlas/guides/{name}.png'), optimize=True)
         fname = name.replace('atlas_', 'field_')
         Image.fromarray((np.clip(field, 0, 1) * 255).astype(np.uint8), 'L').resize((FIELD_SIZE, FIELD_SIZE), Image.LANCZOS) \
-            .save(os.path.join(HERE, f'models/textures_bold/field/{fname}.png'), optimize=True)
+            .save(os.path.join(HERE, f'models/textures_bold/field/{fname}.webp'), 'WEBP', lossless=True, method=6)
         print('baked', name, 'cover', round(cover.mean(), 3), 'cut share', round(float(((field > CUT) & cover).sum() / max(1, cover.sum())), 3))
 
 def publish():

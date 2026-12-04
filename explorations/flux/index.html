@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Flux — Turning Point</title>
 <link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
+<!-- the fonts ../shared/explore.css imports, requested directly so they load in parallel (same URL) -->
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,700;1,700&family=Roboto:ital,wght@0,300;0,400;0,500;0,700;1,300;1,400&display=swap">
 <link rel="stylesheet" href="../shared/explore.css?v=20261204a">
 <style>
 /* VOICE: wordless; the work alone, seen from a standing eye.
@@ -41,7 +44,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--surround)}
 #passage.on{opacity:1;pointer-events:auto}
 @media(prefers-reduced-motion:reduce){#up.invite.on svg,#down.invite.on svg{animation:none}}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 </head>
 <body>
 <div id="stage" aria-label="Turning Point: four cor-ten columns. Tap or press space to turn the image over; drag to walk around.">
@@ -80,11 +83,13 @@ const coarse = matchMedia('(pointer:coarse)').matches;
              first, each side laid out as one continuous panel (Side A, Side B, pivot ends, tip ends, tops), so a whole
              side of a column is painted at once. col-<n>-guide.png outlines the faces, as a layer to paint over. Paint
              in place and keep the size; tools/make_atlas.py rebuilds the atlases from the separate textures below.
+             The page loads lighter WebP copies (col-1.webp …, "web" in atlas.json): after painting an atlas, run
+             python3 tools/publish_atlas.py to remake them. ?tex=atlaspng loads the painted PNGs themselves.
    "png"   — the separate textures in assets/tex/1024 png/ (col-1Box-01.png …), one an arm.
    Try it with ?tex=png */
 const TEX_SET = new URLSearchParams(location.search).get('tex') || 'atlas';
 const texURL = (key) => `assets/tex/1024%20png/${key.replace(/^P(\d)_Box-/, 'col-$1Box-')}.png`;
-const ATLAS = TEX_SET === 'atlas'
+const ATLAS = TEX_SET.startsWith('atlas')
   ? fetch('assets/tex/atlas/atlas.json').then(r => r.ok ? r.json() : null).catch(() => null)
   : Promise.resolve(null);
 
@@ -376,7 +381,7 @@ function loadTex(a) {
     const rects = A && A.arms[a.key];
     if (!rects) { tl.load(texURL(a.key), wear, undefined, done); return; }   // no atlas: the separate textures
     atlasUV(a.mesh, rects);
-    colTex[rects.col] ||= new Promise(res => tl.load(`assets/tex/atlas/${A.columns[rects.col].file}`, res, undefined, () => res(null)));
+    colTex[rects.col] ||= new Promise(res => tl.load(`assets/tex/atlas/${(TEX_SET === 'atlas' && A.columns[rects.col].web) || A.columns[rects.col].file}`, res, undefined, () => res(null)));
     colTex[rects.col].then(t => t ? wear(t) : done());
   });
 }

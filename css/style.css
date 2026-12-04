@@ -159,8 +159,8 @@ button { font: inherit; color: inherit; }
 .bgpat__tile {
   position: absolute; inset: 0;
   background: var(--bg-ink);
-  -webkit-mask: url(../assets/img/pattern-tile.png) 0 0 / var(--bg-tile) var(--bg-tile) repeat;
-          mask: url(../assets/img/pattern-tile.png) 0 0 / var(--bg-tile) var(--bg-tile) repeat;
+  -webkit-mask: url(../assets/img/pattern-tile.webp) 0 0 / var(--bg-tile) var(--bg-tile) repeat;
+          mask: url(../assets/img/pattern-tile.webp) 0 0 / var(--bg-tile) var(--bg-tile) repeat;
 }
 .bg-in .bgpat { clip-path: inset(0 0 0 0); }
 /* it stays on in the section pages too — evenly, since there are no strips there */
@@ -854,8 +854,8 @@ figcaption .fig { font-family: var(--serif); font-style: italic; font-size: 1.25
     pointer-events: none;
     background: var(--bg-ink);
     opacity: var(--bg-alpha);
-    -webkit-mask: url(../assets/img/pattern-tile.png) 0 0 / var(--bg-tile) var(--bg-tile) repeat;
-            mask: url(../assets/img/pattern-tile.png) 0 0 / var(--bg-tile) var(--bg-tile) repeat;
+    -webkit-mask: url(../assets/img/pattern-tile.webp) 0 0 / var(--bg-tile) var(--bg-tile) repeat;
+            mask: url(../assets/img/pattern-tile.webp) 0 0 / var(--bg-tile) var(--bg-tile) repeat;
   }
   /* section open: the layers merge into one band pinned to the top */
   .is-panel .stage { display: none; }   /* in a section: no pattern band at the top */

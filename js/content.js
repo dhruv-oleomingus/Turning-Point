@@ -93,7 +93,7 @@ window.SITE = {
           "ratio": "1800/1024",
           "slides": [
             {
-              "src": "assets/img/process/render-01 copy.png",
+              "src": "assets/img/process/render-01-wide.jpg",
               "alt": "Visualisation of the four spiralling cor-ten columns on site",
               "caption": "Visualisation of the structure."
             },
@@ -395,7 +395,7 @@ window.SITE = {
               "url": "https://www.anu.edu.in/"
             },
             {
-              "src": "assets/img/india-biennale-logo.png?v=3",
+              "src": "assets/img/india-biennale-logo.webp",
               "alt": "The India Biennale '26 — Art, Architecture, Design. Government of India, Ministry of Culture",
               "url": "https://indiabiennale.culture.gov.in/"
             }

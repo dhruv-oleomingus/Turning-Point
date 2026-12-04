@@ -102,34 +102,44 @@ async function start() {
   manager.setURLModifier((u) => u.replace('/textures_webp/hi/', `/textures_bold/${LOW ? 'lo' : 'hi'}/`));
   const texLoader = new THREE.TextureLoader(manager);
 
-  const spec = await (await fetch('data/scene.json')).json();
+  // What the first view needs loads first: the column (model, paint, pattern fields) and the fish. The reef
+  // (about 3 MB) loads after the column is showing; it is needed only after the fish have passed.
+  const [spec, reefSpec] = await Promise.all([
+    fetch('data/scene.json').then((r) => r.json()),
+    fetch('data/reef-psd/reef.json').then((r) => r.json()),
+  ]);
   const frame = new Frame(spec);
   const q = LOW ? '-lo' : '';
-  const reefSpec = await (await fetch('data/reef-psd/reef.json')).json();
-  const reefTex = (f) => texLoader.loadAsync(`data/reef-psd/${f}${LOW ? '-lo' : ''}.${f === reefSpec.background ? 'jpg' : 'webp'}`);
-  const [gltf, fishTex, finTex, fishRig, reefBg, reefLayers, soloTex, soloFin] = await Promise.all([
-    new GLTFLoader(manager).loadAsync('models/structure_lowpoly.gltf'),
+  const structure = new Structure();
+  const [, fishTex, finTex, fishRig] = await Promise.all([
+    new GLTFLoader(manager).loadAsync('models/structure_lowpoly.gltf').then((gltf) => structure.load(gltf, async (name) => {
+      const field = await texLoader.loadAsync(`models/textures_bold/field/${name.replace('atlas_', 'field_')}.webp`);
+      field.flipY = false;                              // glTF's UVs
+      field.colorSpace = THREE.NoColorSpace;
+      return { field };
+    })),
     texLoader.loadAsync(`data/fish/fish02${q}.webp`),
     texLoader.loadAsync(`data/fish/fish02-fin${q}.webp`),
     fetch('data/fish/fish02.json').then((r) => r.json()),
-    reefTex(reefSpec.background),
-    Promise.all(reefSpec.layers.map((L) => reefTex(L.file))),
-    texLoader.loadAsync(`data/fish/fish02${q}.webp`),            // the reef's fish has its own copies (its own colour)
-    texLoader.loadAsync(`data/fish/fish02-fin${q}.webp`),
   ]);
-
-  const structure = new Structure();
-  await structure.load(gltf, async (name) => {
-    const field = await texLoader.loadAsync(`models/textures_bold/field/${name.replace('atlas_', 'field_')}.png`);
-    field.flipY = false;                              // glTF's UVs
-    field.colorSpace = THREE.NoColorSpace;
-    return { field };
-  });
   const school = new School(frame, spec.viewCentreY, fishTex, finTex, fishRig);
   school.behind = -(16 + structure.radius + 0.6);   // depth behind the column (the interludes sit 16 m in front of it)
-  const reef = new Reef(frame, spec.viewCentreY, reefSpec, { background: reefBg, layers: reefLayers },
-    { body: soloTex, fin: soloFin, rig: fishRig });
-  scene.add(structure.group, school.group, reef.group);
+  let reef = null;
+  const loadReef = async () => {
+    const reefLoader = new THREE.TextureLoader();
+    const reefTex = (f) => reefLoader.loadAsync(`data/reef-psd/${f}${LOW ? '-lo' : ''}.${f === reefSpec.background ? 'jpg' : 'webp'}`);
+    const [reefBg, reefLayers, soloTex, soloFin] = await Promise.all([
+      reefTex(reefSpec.background),
+      Promise.all(reefSpec.layers.map((L) => reefTex(L.file))),
+      reefLoader.loadAsync(`data/fish/fish02${q}.webp`),            // the reef's fish has its own copies (its own colour)
+      reefLoader.loadAsync(`data/fish/fish02-fin${q}.webp`),
+    ]);
+    reef = new Reef(frame, spec.viewCentreY, reefSpec, { background: reefBg, layers: reefLayers },
+      { body: soloTex, fin: soloFin, rig: fishRig });
+    scene.add(reef.group);
+    if (window.tp) window.tp.reef = reef;
+  };
+  scene.add(structure.group, school.group);
   structure.group.visible = params.get('hide') !== 'structure';
 
   sun.position.copy(frame.point(-6, spec.viewCentreY + 8, 12));
@@ -171,13 +181,14 @@ async function start() {
 
     school.update({ p: state.phase === 'school' ? state.t : -1, clock: swim, viewW, viewH });
     stir += (Math.min(1, speed * 0.8) - stir) * (1 - Math.exp(-3 * dt));     // how fast you scroll, smoothed
-    reef.update({ p: state.phase === 'reef' ? state.t : -1, time: clock.elapsedTime, viewW, viewH, stir, clock: swim });
+    reef?.update({ p: state.phase === 'reef' ? state.t : -1, time: clock.elapsedTime, viewW, viewH, stir, clock: swim });
 
     ui.update({ degrees: angle * 180 / Math.PI, showTitle: state.cycle === 0 && state.index === 0 && state.t < 0.25 });
     renderer.render(scene, camera);
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
+  loadReef().catch((e) => console.error('Metamorphosis: the reef did not load', e));
   window.tp = { scroll, evaluate, structure, school, reef, TIMELINE, VIEW, LOOK, U };
 }
 
