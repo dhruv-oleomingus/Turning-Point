@@ -75,19 +75,15 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 {
 const D2R = Math.PI / 180, PI = Math.PI;
 const coarse = matchMedia('(pointer:coarse)').matches;
-const TEX = (coarse || Math.min(innerWidth, innerHeight) < 600) ? 512 : 1024;
 /* which textures the boxes wear:
    "atlas" — one picture per column, assets/tex/atlas/col-1.png … col-4.png: every arm of the column in a row, top arm
              first, each side laid out as one continuous panel (Side A, Side B, pivot ends, tip ends, tops), so a whole
              side of a column is painted at once. col-<n>-guide.png outlines the faces, as a layer to paint over. Paint
              in place and keep the size; tools/make_atlas.py rebuilds the atlases from the separate textures below.
-   "png"   — the separate textures in assets/tex/1024 png/ (col-1Box-01.png …), one an arm;
-   "webp"  — the cor-ten set (assets/tex/512|1024/P1_Box-01.webp …).
-   Try another with ?tex=png / ?tex=webp */
+   "png"   — the separate textures in assets/tex/1024 png/ (col-1Box-01.png …), one an arm.
+   Try it with ?tex=png */
 const TEX_SET = new URLSearchParams(location.search).get('tex') || 'atlas';
-const texURL = (key, set = TEX_SET) => set === 'webp'
-  ? `assets/tex/${TEX}/${key}.webp`
-  : `assets/tex/1024%20png/${key.replace(/^P(\d)_Box-/, 'col-$1Box-')}.png`;
+const texURL = (key) => `assets/tex/1024%20png/${key.replace(/^P(\d)_Box-/, 'col-$1Box-')}.png`;
 const ATLAS = TEX_SET === 'atlas'
   ? fetch('assets/tex/atlas/atlas.json').then(r => r.ok ? r.json() : null).catch(() => null)
   : Promise.resolve(null);
@@ -378,7 +374,7 @@ function loadTex(a) {
   };
   ATLAS.then(A => {
     const rects = A && A.arms[a.key];
-    if (!rects) { tl.load(texURL(a.key, TEX_SET === 'atlas' ? 'png' : TEX_SET), wear, undefined, done); return; }   // no atlas: the separate textures
+    if (!rects) { tl.load(texURL(a.key), wear, undefined, done); return; }   // no atlas: the separate textures
     atlasUV(a.mesh, rects);
     colTex[rects.col] ||= new Promise(res => tl.load(`assets/tex/atlas/${A.columns[rects.col].file}`, res, undefined, () => res(null)));
     colTex[rects.col].then(t => t ? wear(t) : done());

@@ -10,7 +10,7 @@
 //   5. then all of it in reverse, back to the column.
 // Everything is drawn in order, back to front, like the layers of the picture (no layer cuts into another),
 // over the column. The picture is fitted to cover the frame. The leafy corals (reef.json: leafy) sway, and
-// more while you scroll. (Earlier reefs: reef-v1 … reef-v4.js.)
+// more while you scroll.
 
 import * as THREE from 'three';
 import { School } from './school.js';

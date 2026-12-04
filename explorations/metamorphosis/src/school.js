@@ -9,7 +9,7 @@
 // each fish's colour and casts a soft shadow onto the fish behind.
 // The far layers swim behind the column (glimpsed between its arms) and arrive first; the near layers
 // follow in front of it and cover the frame. Every fish enters beyond the left edge and leaves beyond the
-// right, so none appears or vanishes in view. (The first, painted fish: school-v1.js.)
+// right, so none appears or vanishes in view.
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';

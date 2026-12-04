@@ -1,7 +1,6 @@
 """Texture atlases for the column's bold pattern, laid out like the model's own atlases (same UVs).
 
     python3 tools/make_atlas.py bake       # writes the paint-over files and the pattern fields
-    python3 tools/make_atlas.py base       # paint-over files without holes (keeps what was painted)
     python3 tools/make_atlas.py guides     # the face outlines over the current paint-over files
     python3 tools/make_atlas.py publish    # after painting: makes the site's textures from them
 
@@ -16,9 +15,6 @@ bake
                                first). The piece cuts it at LOOK.cut and lowers the cut for the spread.
                                Paint into these to change where the holes are (white adds holes).
   art/atlas/guides/…           the same with the faces outlined, for orientation.
-base
-  Moves the current art/atlas/*.png to art/atlas/bold-cut/, and writes new, fully opaque ones: the
-  model's atlas colour with its old fine slits filled in, and anything painted since the bake laid over it.
 publish
   models/textures_bold/hi/atlas_P1_A.webp (2048) and lo/ (1024): the painted colour, with its
   transparency (= the perforations); under transparent pixels the colour around is spread, for clean edges.
@@ -178,27 +174,6 @@ def publish():
         rgb.resize((SIZE // 2, SIZE // 2), Image.LANCZOS).save(os.path.join(HERE, f'models/textures_bold/lo/{name}.webp'), 'WEBP', quality=88, method=6)
         print('published', name)
 
-def base(only=None):
-    """Safe to run again: an atlas already backed up in bold-cut/ is rebuilt from that backup."""
-    root = os.path.join(HERE, 'art/atlas'); keep = os.path.join(root, 'bold-cut')
-    os.makedirs(keep, exist_ok=True)
-    baked_at = min(os.path.getmtime(os.path.join(HERE, 'models/textures_bold/field', f))
-                   for f in os.listdir(os.path.join(HERE, 'models/textures_bold/field')))
-    names = sorted({f[:-4] for d in (root, keep) for f in os.listdir(d) if f.endswith('.png')})
-    for name in names:
-        if only and name not in only: continue
-        path, backup = os.path.join(root, name + '.png'), os.path.join(keep, name + '.png')
-        if not os.path.exists(backup): os.replace(path, backup)        # first time: keep the bold-cut file
-        elif os.path.exists(path) and only is None: continue            # already done
-        painted = os.path.getmtime(backup) > baked_at + 120
-        old = Image.open(backup).convert('RGBA')
-        src = np.asarray(Image.open(os.path.join(HERE, f'models/textures_webp/hi/{name}.webp')).convert('RGBA').resize((SIZE, SIZE), Image.LANCZOS))
-        rgb, _ = dilate(src[..., :3].astype(np.float64), src[..., 3] > 127, 10)   # fill the old fine slits
-        out = Image.fromarray(np.dstack([np.clip(rgb, 0, 255).astype(np.uint8), np.full((SIZE, SIZE), 255, np.uint8)]), 'RGBA')
-        if painted: out.alpha_composite(old.resize((SIZE, SIZE)))
-        out.save(path, optimize=True)
-        print('base', name, '(with your painting)' if painted else '', flush=True)
-
 def guides():
     tris = load(); os.makedirs(os.path.join(HERE, 'art/atlas/guides'), exist_ok=True)
     for name, parts in sorted(tris.items()):
@@ -210,5 +185,4 @@ def guides():
 
 if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else 'bake'
-    if cmd == 'base': base(set(sys.argv[2:]) or None)
-    else: {'bake': bake, 'guides': guides, 'publish': publish}[cmd]()
+    {'bake': bake, 'guides': guides, 'publish': publish}[cmd]()
