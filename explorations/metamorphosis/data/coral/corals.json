@@ -1,0 +1,213 @@
+{
+ "parts": [
+  {
+   "name": "yellow-cup-tree",
+   "tall": true,
+   "aspect": 0.7513,
+   "uv": [
+    0.0,
+    0.70219,
+    0.1394,
+    0.29781
+   ]
+  },
+  {
+   "name": "seaweed",
+   "tall": true,
+   "aspect": 1.034,
+   "uv": [
+    0.35864,
+    0.41105,
+    0.18555,
+    0.28801
+   ]
+  },
+  {
+   "name": "navy-antler",
+   "tall": true,
+   "aspect": 0.8053,
+   "uv": [
+    0.14136,
+    0.70219,
+    0.14941,
+    0.29781
+   ]
+  },
+  {
+   "name": "blue-vase",
+   "tall": true,
+   "aspect": 1.0066,
+   "uv": [
+    0.17114,
+    0.40321,
+    0.18555,
+    0.29585
+   ]
+  },
+  {
+   "name": "orange-antler-fan",
+   "tall": true,
+   "aspect": 1.0526,
+   "uv": [
+    0.54614,
+    0.41614,
+    0.18555,
+    0.28292
+   ]
+  },
+  {
+   "name": "pink-petals",
+   "tall": false,
+   "aspect": 0.9487,
+   "uv": [
+    0.29272,
+    0.70219,
+    0.17603,
+    0.29781
+   ]
+  },
+  {
+   "name": "yellow-tube-sponge",
+   "tall": true,
+   "aspect": 0.4368,
+   "uv": [
+    0.4707,
+    0.70219,
+    0.08105,
+    0.29781
+   ]
+  },
+  {
+   "name": "red-frond",
+   "tall": true,
+   "aspect": 0.9434,
+   "uv": [
+    0.55371,
+    0.70219,
+    0.17505,
+    0.29781
+   ]
+  },
+  {
+   "name": "orange-tubes",
+   "tall": true,
+   "aspect": 0.5395,
+   "uv": [
+    0.73071,
+    0.70219,
+    0.1001,
+    0.29781
+   ]
+  },
+  {
+   "name": "cream-mound",
+   "tall": false,
+   "aspect": 1.2521,
+   "uv": [
+    0.0,
+    0.16027,
+    0.18555,
+    0.23785
+   ]
+  },
+  {
+   "name": "grey-tubes",
+   "tall": true,
+   "aspect": 0.7868,
+   "uv": [
+    0.83276,
+    0.70219,
+    0.146,
+    0.29781
+   ]
+  },
+  {
+   "name": "cream-polyps",
+   "tall": true,
+   "aspect": 0.9118,
+   "uv": [
+    0.0,
+    0.40125,
+    0.16919,
+    0.29781
+   ]
+  },
+  {
+   "name": "pink-frill",
+   "tall": false,
+   "aspect": 1.9048,
+   "uv": [
+    0.0,
+    0.00078,
+    0.18555,
+    0.15635
+   ]
+  },
+  {
+   "name": "dotted-stone",
+   "tall": false,
+   "aspect": 1.0644,
+   "uv": [
+    0.73364,
+    0.41928,
+    0.18555,
+    0.27978
+   ]
+  },
+  {
+   "name": "blue-yellow-dome",
+   "tall": false,
+   "aspect": 1.2562,
+   "uv": [
+    0.1875,
+    0.16105,
+    0.18555,
+    0.23707
+   ]
+  },
+  {
+   "name": "red-lilac-tubes",
+   "tall": false,
+   "aspect": 1.5966,
+   "uv": [
+    0.75,
+    0.2116,
+    0.18555,
+    0.18652
+   ]
+  },
+  {
+   "name": "yellow-cups",
+   "tall": false,
+   "aspect": 1.2709,
+   "uv": [
+    0.375,
+    0.16379,
+    0.18555,
+    0.23433
+   ]
+  },
+  {
+   "name": "blue-tube-mound",
+   "tall": false,
+   "aspect": 1.9588,
+   "uv": [
+    0.1875,
+    0.00509,
+    0.18555,
+    0.15204
+   ]
+  },
+  {
+   "name": "blue-polyps",
+   "tall": false,
+   "aspect": 1.3869,
+   "uv": [
+    0.5625,
+    0.18339,
+    0.18555,
+    0.21473
+   ]
+  }
+ ]
+}

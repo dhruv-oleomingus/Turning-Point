@@ -2,13 +2,14 @@
 
 An interactive postcard about Delhi, built with three.js r128. It is plain HTML and JavaScript with no build step and runs as it is from this folder.
 
-The site's homepage links here through `explorations/emergence/index.html`. Back goes to `../../index.html#explore`.
+The site's homepage links here through `explorations/emergence/index.html`. The Explore link (as on Metamorphosis) goes back to `../../index.html#explore`.
 
 ## Folder
 
 ```
-index.html          the page: the card, Back, the buttons, and the scripts in order
+index.html          the page: the card, the Explore link (shown only inside the site), and the scripts in order
 editor.html         the level editor (open it at editor.html; its link on the page is hidden)
+sequence-editor.html the sequence editor: the jali, the arch and walk out, the crossing into level 2, the balloon ending
 favicon.svg         the site's icon
 assets/
   index.css         all the styling (the card, Back, hints, speech bubbles, the hidden settings panel)
@@ -17,7 +18,7 @@ assets/
 data/               every picture and sound the piece uses (jpg, png, mp3)
 ```
 
-Every picture and sound is loaded from `data/` by its file name, for example `"data/jali1.jpg"`. To swap one, replace the file and keep its name. The four biggest pictures also have a half-size copy ending in `-m` (`walk3-m.png`, `delhi-m.jpg`, `mapatlas-m.jpg`, `maps-m.jpg`) that phones load instead (`PHONE`, `LITE` in `core.js`): swap both when you swap one.
+Every picture and sound is loaded from `data/` by its file name, for example `"data/jali1.jpg"`. To swap one, replace the file and keep its name. The five biggest pictures also have a half-size copy ending in `-m` (`walk4-m.png`, `jali-pano-m.jpg`, `delhi-m.jpg`, `mapatlas-m.jpg`, `maps-m.jpg`) that phones load instead (`PHONE`, `LITE` in `core.js`): swap both when you swap one.
 
 Each script is loaded with its own version (`core.js?v=…` in `index.html`), so a browser never keeps an old copy. If you change a script by hand, change its `?v=` too (anything new will do).
 
@@ -49,7 +50,7 @@ The piece is drawn in layers, inside the card:
 | File | What it holds |
 |---|---|
 | `core.js` | **Shared by everything.** The settings `CFG` (most numbers worth tuning: people, ink, speech, buildings). Small helpers (`rnd`, `smooth`, `ease`). The renderer and scene. **The card** (`FR`, `frameTarget`, `updateFrame`), sized as Metamorphosis does: on a wide screen (821px and up, wider than tall) a 4:3 card as large as fits with 48px all round, Back 172px to its left; on a phone, or any narrow or upright window, a 2:3 upright card 7px in from the sides, with Back and the label in a row above it. Phones draw fewer pixels (1.5× at most) and load the `-m` pictures. The camera fit (`fitCamera`, `BOUNDS`). **Sound:** the glass knocks, the chimes, the D chime (`chimeFirst`), the crack, the paper flutter. |
-| `environment-sequence.js` | **The paper world.** **People:** the walk cycle `walk3.png` played at an even pace (`WALK_SEQ`, `WALK_DUR`), with a head drawn on its own so it rolls as they walk (`HEAD_X`, `HEAD_Y`, `HEAD_D`): the brick disc `bdisc.png`, or for one person in four one of five other heads, each as likely (`disc-*.png`, `HEAD_OTHERS`, `OTHER_HEAD_CHANCE`, `RANDOM_HEADS`). A tap pops a person in two (`popPerson`, `divide`). People gathering meet and bonk heads (`clumps`, `startFusion`, `updateFusions`; how many it takes: `FUSE_N`, `fuseN`). **Ink:** the reaction-diffusion pattern inked into the paper (`inkAt`; in the levels where you tapped, quickly: `fast`). **Buildings:** the collage buildings that rise from a meeting (`riseFromFusion`, `growWhole`, `walkOutOf`), from `BUILDINGS` (the arch building, `bld2-*.png`). **The levels:** `LEVEL_SLOTS` (each level's buildings, from the editor), `LEVELS` (what each level is), `L2` (level 2's pieces). Also speech, and touch for the 3D world. |
+| `environment-sequence.js` | **The paper world.** **People:** the walk cycle `walk4.png` played at an even pace (`WALK_SEQ`, `WALK_DUR`), with a head drawn on its own so it rolls as they walk (`HEAD_X`, `HEAD_Y`, `HEAD_D`): the brick disc `bdisc.png`, or for one person in four one of five other heads, each as likely (`disc-*.png`, `HEAD_OTHERS`, `OTHER_HEAD_CHANCE`, `RANDOM_HEADS`). A tap pops a person in two (`popPerson`, `divide`). People gathering meet and bonk heads (`clumps`, `startFusion`, `updateFusions`; how many it takes: `FUSE_N`, `fuseN`). **Ink:** the reaction-diffusion pattern inked into the paper (`inkAt`; in the levels where you tapped, quickly: `fast`). **Buildings:** the collage buildings that rise from a meeting (`riseFromFusion`, `growWhole`, `walkOutOf`), from `BUILDINGS` (the arch building, `bld2-*.png`). **The levels:** `LEVEL_SLOTS` (each level's buildings, from the editor), `LEVELS` (what each level is), `L2` (level 2's pieces). Also speech, and touch for the 3D world. |
 | `cell-sequence.js` | **The cells.** The torn map cell on black, splitting, and the cells growing to fill the card. Holds the cell state (`micro`), the cells' GLSL, `updateMicro` (which also runs the jali and the transitions each frame) and the pointer handling. |
 | `jali-sequence.js` | **The jali.** Presses 1–4: the torn pieces. Presses 5–7: the panel columns (`PANEL_X0`, `PANEL_W`, `jaliPanelsEnd`). `JALI_PRESSES = 7`. |
 | `transitions.js` | **The joins, and the levels**, in numbered sections: 1 start → cells; 2 cells → jali (the grey); 3 cells → environment (switched off); 4 jali → environment (the arch, `ENV_PRESSES = 8`, the grass, the white, the words in the card: `CARD_HINTS`); 4b the people at the arch and their ground (`framePeopleAtArch`, `PERSON_H`, `GROUND_Y`); 4c level → level (`levelDone`, `startFlood`, `drawFlood`, `nextLevel`), the view pulling back (`zoomOut`, `ZOOM_STEP`, `cardXY`) and the lines people keep to (`pathZ`, `xRange`, `micro.ledgeW`); 4d level 2 (`level2Merge`, `updateLevel2`, `drawLevel2`, `splatToStart`). |
@@ -72,6 +73,16 @@ The piece is drawn in layers, inside the card:
 
 It saves to this browser (`localStorage`: `squish-levels-v2`, and the phone's under `squish-levels-phone-v1`) and the piece reads it on its next start. "Copy as code" gives both levels to paste over `LEVEL_SLOTS` (in the Phone view, `LEVEL_SLOTS_PHONE` and `LEVEL_VIEW_PHONE`) in `assets/environment-sequence.js`, so they become the levels for everyone.
 
+## The sequence editor
+
+`sequence-editor.html` sets the transitions, each for the wide card and the phone's: **Jali** (the camera's zoom and how it pans, each torn piece's place and size, where the panel columns start and how wide they are), **Arch & walk out** (where the arch goes, the person's height, the doorway, the grass, the delay before the white, how far the camera leads the person, where and when the words come up), **Tiles into level 2** (when the tiles start, how long they take to cover the card, hold and shrink, their size) and **Balloon ending** (the ruins rising, the domes falling and their stagger, how high they start, the pops, the zoom into the last balloon and the reveal).
+
+Pick Wide or Phone and a sequence, then where to start from ("press 4", "the arch", "the tiles"...). The piece runs beside the settings at that card's size, started at that point. Change a setting and it starts that point again with it. The settings save in this browser (`localStorage`: `squish-tune-v1`) and the piece uses them; "copy as code" gives `const TUNE_DEF = { wide: {...}, phone: {...} };` to paste over `TUNE_DEF` in `assets/core.js`, so they become the piece's for everyone. "Defaults" puts this card's sequence back.
+
+The settings themselves are `TUNE_BASE` (every default) and `TUNE_META` (each slider: its sequence, name, range) in `core.js`; the piece reads them as `TUNE` when it starts (`TUNE.jaliZoom`, `TUNE.archAt` and so on, in `jali-sequence.js` and `transitions.js`). To add one, give it a default in `TUNE_BASE`, a line in `TUNE_META`, and use `TUNE.name` where the number was.
+
+**Jumping to a point:** `index.html#at=jali1` … `jali7`, `#at=arch`, `#at=tiles` (the crossing into level 2), `#at=level2`, `#at=end` opens the piece straight at that point (`jumpTo` in `transitions.js`). The sequence editor uses these; they also work on their own.
+
 ## Switched off (the code is kept)
 
 - **Creatures** (`CREATURES = false`): the folded paper birds, walkers and small creatures that splits used to free, their shadows, and people stepping out where one died.
@@ -86,8 +97,9 @@ It saves to this browser (`localStorage`: `squish-levels-v2`, and the phone's un
 - **Random heads:** `RANDOM_HEADS` (true: one person in four gets one of the other heads; false: everyone has the brick disc) and `OTHER_HEAD_CHANCE` (0.25) in `environment-sequence.js`.
 - **Play only level 2:** `START_LEVEL = 2` in `transitions.js`: the piece starts straight in level 2, and start over and the end go back there. Or open `index.html#level2` (the editor's "play level 2 only") to do the same without changing the code.
 - **Meeting:** `FUSE_N` (how many meet, 4), `fuseN` (level 2's jali: 2), `FUSE_HOLD` (how long they touch before they bonk) in `environment-sequence.js`.
-- **Jali:** `JALI_PRESSES`, `PANEL_X0`, `PANEL_W`, and the pieces in `GLSL_JALI`, in `jali-sequence.js`.
-- **The arch and the walk out:** `ENV_PRESSES`, `ARCH_AT`, `PERSON_H`, `GROUND_Y`, `GRASS_BAND`, `CARD_HINTS` in `transitions.js`.
+- **The transitions' numbers** (jali, arch, tiles, ending): `TUNE_DEF` in `core.js`, or the sequence editor.
+- **Jali:** `JALI_PRESSES` and the pieces in `GLSL_JALI`, in `jali-sequence.js`.
+- **The arch and the walk out:** `ENV_PRESSES`, `GROUND_Y`, `CARD_HINTS` in `transitions.js`.
 - **The levels:** `LEVEL_SLOTS`, `LEVELS`, `L2` in `environment-sequence.js` (or the editor); the view pulling back, `ZOOM_STEP` in `transitions.js`.
 - **Buildings:** `BUILDINGS` (the arch building's pieces), `BLD_S` (scale), `BLD_RISE_T` (how fast a piece rises) in `environment-sequence.js`.
 - **Ink:** `CFG.ink` in `core.js`; the quick ink in the levels in `updateInk`.

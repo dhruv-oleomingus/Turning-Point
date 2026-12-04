@@ -12,13 +12,14 @@ body {
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
 }
 #stage { position: fixed; inset: 0; }
-/* the site's page round the piece: a grey ground, a white Back button and the kind of piece, as on the other pages */
+/* the site's page round the piece: a grey ground, and the back link as on Metamorphosis (shown only inside the site) */
 html, body { background: #8a8a8a !important; }
-#site { position: fixed; z-index: 3; display: flex; gap: 10px 46px; align-items: center; }
-#site.side { flex-direction: column; align-items: flex-end; gap: 22px; }
-#back { font: italic 700 21px/1 "Noto Serif", Georgia, serif; color: #4b8fc9; background: #fff; padding: 9px 18px 10px; text-decoration: none; }
-#back:hover { color: #2f6fa6; } #back:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-#kind { font: 500 11px/1 "Source Sans 3", "Helvetica Neue", Arial, sans-serif; letter-spacing: .24em; text-transform: uppercase; color: #2e2e2e; }
+#site { position: fixed; z-index: 3; display: flex; align-items: center; }
+#back { display: inline-flex; align-items: center; gap: .7em; padding: .75em 1.3em .75em 1.05em; font: 600 13px/1 "Source Sans 3", "Helvetica Neue", Arial, sans-serif; letter-spacing: .16em; text-transform: uppercase; text-decoration: none; color: #1f1c19; background: #fbfaf7; border: 1px solid #1f1c19; border-radius: 0; transition: background .35s, color .35s; }
+#back .arrow { display: inline-block; font-size: 1.2em; line-height: 1; transition: transform .45s cubic-bezier(.2, .8, .2, 1); }
+#back:hover, #back:focus-visible { background: #1f1c19; color: #fbfaf7; outline: none; }
+#back:hover .arrow { transform: translateX(-.35em); }
+#back[hidden] { display: none; }
 body.dark #hint { color: #f4efe6; text-shadow: 0 1px 3px #000, 0 0 10px rgba(0,0,0,.8); } body.dark .tools button { text-shadow: 0 1px 3px #000; } body.dark .tools button { color: #b9b2a6; } body.dark .tools button:hover { color: #fff; }
 #win, #ferns { display: none !important; }
 /* no sound or edit buttons on the site (as in Metamorphosis); start over stays, for now */
@@ -34,7 +35,6 @@ body.dark #hint { color: #f4efe6; text-shadow: 0 1px 3px #000, 0 0 10px rgba(0,0
 #stage canvas { display: block; touch-action: none; outline: none; }
 #stage canvas:focus-visible { outline: 2px dashed var(--soft); outline-offset: -6px; }
 #ink { position: fixed; inset: 0; pointer-events: none; }
-#loading { position: fixed; inset: 0; display: grid; place-items: center; font: 400 28px var(--hand); color: var(--soft); }
 .tools {
   position: fixed; z-index: 2; display: flex; gap: 14px;
   top: calc(env(safe-area-inset-top, 0px) + 10px); right: max(16px, env(safe-area-inset-right, 0px));

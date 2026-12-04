@@ -10,14 +10,14 @@
 // The panel shows this as JSON. Changes are kept in this browser only; "copy" gives the JSON to bake back in here.
 const DEFAULTS = {
   circle: { size: 1.9, spin: 0.6 },
-  people: { firstWalkerFills: 0.86, firstSize: 1.2, shrinkEachSplit: 0.86, smallestSize: 0.85, stroll: 2.99, gatherPull: 3, gatherAtCount: 4, popIntoLargeSeconds: 0.7 },
+  people: { firstWalkerFills: 0.86, firstSize: 1.2, shrinkEachSplit: 0.86, smallestSize: 0.85, stroll: 4.04, gatherPull: 3, gatherAtCount: 4, popIntoLargeSeconds: 0.7, exodusAt: 8 }, // exodusAt: more people than this and they all walk off the card, right, and are gone
   creatures: {
     firstLivesSeconds: [3, 6], laterLivesSeconds: [14, 34], shortLivesFor: 4, lengthenOver: 30, largeLivesAtLeastSeconds: [28, 46],
     birdChance: 0.6, birdSpeed: 1.6, birdCirclingSpeed: 2.8, birdsCircleAboveHeight: 0.9,
   },
   buildings: { gapLarge: 6 }, // how much room a building keeps around it
   watercolour: { strength: 1, wobble: 1, bleed: 1, edges: 1, granulation: 1, wash: 1 },
-  ink: { patternSize: 14, lineThickness: 0.5, reachCircle: 3, reachPerson: 1.3, reachPerSize: 1, holdSeconds: 3, fadeSeconds: 11, colour: "#3b2413" },
+  ink: { patternSize: 14, lineThickness: 0.5, reachCircle: 3, reachPerson: 2, reachPerSize: 1.4, holdSeconds: 3.5, fadeSeconds: 11, colour: "#3b2413" },
   text: { chance: 0.4, staySeconds: 14, fadeSeconds: 1.8, width: 10.5, colour: "#2c1c10", lines: ["Placeholder line"] }, // (the older line written on the ground; no longer shown)
   speech: { onSplit: 0.55, onBuilding: 0.75, replyChance: 0.6, idleEverySeconds: [9, 16], typingLettersPerSecond: 28, staySeconds: 4.2, atOnce: 2 },
   dialogue: {
@@ -132,7 +132,7 @@ const TAU = Math.PI * 2;
 // on a phone: fewer pixels drawn, and the biggest pictures at half size (a phone's memory and GPU can't hold them all
 // at full size and keep up), from the -m copies beside them
 const PHONE = matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 900;
-const LITE = { "data/walk3.png": "data/walk3-m.png", "data/delhi.jpg": "data/delhi-m.jpg", "data/mapatlas.jpg": "data/mapatlas-m.jpg", "data/maps.jpg": "data/maps-m.jpg" };
+const LITE = { "data/walk4.png": "data/walk4-m.png", "data/jali-pano.jpg": "data/jali-pano-m.jpg", "data/delhi.jpg": "data/delhi-m.jpg", "data/mapatlas.jpg": "data/mapatlas-m.jpg", "data/maps.jpg": "data/maps-m.jpg" };
 const lite = f => (PHONE && LITE[f]) || f;
 const renderer = new THREE.WebGLRenderer({ antialias: !PHONE });
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, PHONE ? 1.5 : 2));
@@ -170,6 +170,54 @@ const FR = { x: 0, y: 0, w: 1, h: 1, kind: "cell", grow: 0, land: 0 };
 const LAND_B = [70 / 1552, 60 / 1552, 72 / 1552, 74 / 1552]; // red border widths (top, right, bottom, left) as shares of the inner width
 // the phone's card (upright 2:3) rather than the wide one: levels then have their own layout (LEVEL_SLOTS_PHONE)
 const phoneFrame = () => !(innerWidth >= 821 && innerWidth >= innerHeight);
+// ---------- the sequences' settings: positions, sizes, timings and the camera, for the wide card and the phone's ----------
+// TUNE_META lists each setting (its sequence, label, range); TUNE_DEF holds the defaults for each card ("copy as code" in
+// sequence-editor.html gives a new TUNE_DEF to paste here). The sequence editor saves changes to this browser
+// (localStorage "squish-tune-v1"), which TUNE takes over the defaults; the piece reads them as it starts
+const TUNE_META = [
+  ["jali", "jaliZoom", "camera: how far back the view sits once the jali opens", 0.5, 1.2, 0.01],
+  ["jali", "panLead", "camera: how far behind the newest column it stops (card widths)", 0.3, 1.5, 0.01],
+  ["jali", "panSpeed", "camera: how quickly it glides (higher is faster)", 0.5, 8, 0.1],
+  ["jali", "jP0x", "piece 1: moved across (card widths)", -0.4, 0.4, 0.005], ["jali", "jP0s", "piece 1: its picture's size", 0.4, 2.5, 0.01],
+  ["jali", "jP1x", "piece 2: moved across", -0.4, 0.4, 0.005], ["jali", "jP1s", "piece 2: its picture's size", 0.4, 2.5, 0.01],
+  ["jali", "jP2x", "piece 3: moved across", -0.4, 0.4, 0.005], ["jali", "jP2s", "piece 3: its picture's size", 0.4, 2.5, 0.01],
+  ["jali", "jP3x", "piece 4: moved across", -0.4, 0.4, 0.005], ["jali", "jP3s", "piece 4: its picture's size", 0.4, 2.5, 0.01],
+  ["jali", "panelX0", "columns: where the first starts (card widths)", 0.8, 1.4, 0.005],
+  ["jali", "panelW", "columns: how wide each is (card heights)", 0.2, 0.9, 0.005],
+  ["arch", "archAt", "camera: where the arch's right edge stops across the view", 0.3, 1, 0.005],
+  ["arch", "personH", "person: how tall (card heights)", 0.2, 0.8, 0.005],
+  ["arch", "doorX", "the grass starts this far across the arch", 0.2, 0.8, 0.005],
+  ["arch", "grassPath", "how far past the arch they walk (card widths)", 0.3, 2, 0.01],
+  ["arch", "pathSpeed", "how fast they walk out", 0.4, 3, 0.05],
+  ["arch", "grassBand", "grass band: its height (of a person)", 0.15, 0.8, 0.01],
+  ["arch", "archDelay", "time: from the arch to the person stepping out (s)", 0, 4, 0.05],
+  ["arch", "whiteT", "time: the black turning white (s)", 0.2, 4, 0.05],
+  ["arch", "followLead", "camera: how far ahead of them it follows (card widths)", 0.2, 1, 0.01],
+  ["arch", "hintY", "words: how far down the card", 0.05, 0.6, 0.005],
+  ["arch", "hint2", "time: the second line comes after (s)", 1, 8, 0.1],
+  ["arch", "hintEnd", "time: the words go after (s)", 2, 15, 0.1],
+  ["tiles", "floodWait", "time: after the last building, before the crossing (a fallback) (s)", 0, 8, 0.1],
+  ["end", "l2Rise", "ruins: how long each piece takes to rise (s)", 0.1, 3, 0.05],
+  ["end", "l2Every", "ruins: one piece after another every (s; 0: the whole building at once)", 0, 2, 0.05],
+  ["end", "l2Fall", "domes: how long each takes to come down (s)", 1, 15, 0.1],
+  ["end", "l2Stagger", "domes: one after another every (s)", 0, 6, 0.1],
+  ["end", "dropH", "domes: how far above they start (postcard px)", 0, 1200, 10],
+  ["end", "l2PopAfter", "balloons: pop this long after landing (s)", 0, 4, 0.05],
+  ["end", "l2Zoom", "camera: zooming into the last balloon (s)", 0.3, 4, 0.05],
+  ["end", "zoomSize", "camera: the balloon's size when it pops (of the card's height)", 0.1, 1.5, 0.01],
+  ["end", "revealT", "time: the map opening out of the black (s)", 0.1, 2, 0.05],
+];
+const TUNE_BASE = { jaliZoom: 0.86, panLead: 0.95, panSpeed: 2.4, jP0x: 0, jP0s: 1, jP1x: 0, jP1s: 1, jP2x: 0, jP2s: 1, jP3x: 0, jP3s: 1, panelX0: 1, panelW: 0.45,
+  archAt: 0.71, personH: 0.5, doorX: 0.47, grassPath: 0.8, pathSpeed: 1.75, grassBand: 0.36, archDelay: 0, autoArch: 0.35, whiteT: 1.2, followLead: 0.55, hintY: 0.2, hint2: 3.4, hintEnd: 7,
+  floodWait: 3.5, floodIn: 2.2, floodHold: 0.3, floodOut: 1.6, tileScale: 1,
+  l2Rise: 0.7, l2Every: 0, l2Fall: 7, l2Stagger: 2.6, dropH: 260, l2PopAfter: 0.8, l2Zoom: 1.3, zoomSize: 0.55, revealT: 0.55 };
+const TUNE_DEF = {
+  wide: { jaliZoom: 0.86, panLead: 0.95, panSpeed: 2.4, jP0x: 0.06, jP0s: 1.13, jP1x: 0.05, jP1s: 1.51, jP2x: 0.16, jP2s: 1.36, jP3x: 0.155, jP3s: 0.7, panelX0: 1.155, panelW: 0.45, archAt: 1, personH: 0.575, doorX: 0.47, grassPath: 0.8, pathSpeed: 1.75, grassBand: 0.36, archDelay: 0, autoArch: 0.35, whiteT: 1.2, followLead: 0.55, hintY: 0.2, hint2: 3.4, hintEnd: 7, floodWait: 3.5, floodIn: 2.2, floodHold: 0.3, floodOut: 1.6, tileScale: 1, l2Rise: 0.7, l2Every: 0, l2Fall: 7, l2Stagger: 2.6, dropH: 260, l2PopAfter: 0.8, l2Zoom: 1.3, zoomSize: 0.55, revealT: 0.55 },
+  phone: { jaliZoom: 0.86, panLead: 0.95, panSpeed: 2.4, jP0x: 0, jP0s: 1, jP1x: 0, jP1s: 1, jP2x: 0, jP2s: 1, jP3x: 0, jP3s: 1, panelX0: 1, panelW: 0.45, archAt: 1, personH: 0.5, doorX: 0.47, grassPath: 0.8, pathSpeed: 1, grassBand: 0.36, archDelay: 0, autoArch: 0.35, whiteT: 1.2, followLead: 0.55, hintY: 0.32, hint2: 3.4, hintEnd: 7, floodWait: 3.5, floodIn: 2.2, floodHold: 0.3, floodOut: 1.6, tileScale: 1, l2Rise: 0.7, l2Every: 0, l2Fall: 7, l2Stagger: 2.6, dropH: 260, l2PopAfter: 0.8, l2Zoom: 1.3, zoomSize: 0.55, revealT: 0.55 },
+};
+const TUNE_KEY = "squish-tune-v1";
+window.SQUISH_TUNE = { META: TUNE_META, DEF: TUNE_DEF, BASE: TUNE_BASE, KEY: TUNE_KEY }; // (for the sequence editor)
+const TUNE = (() => { let s = null; try { s = JSON.parse(localStorage.getItem(TUNE_KEY)); } catch (e) {} const f = phoneFrame() ? "phone" : "wide"; return Object.assign({}, TUNE_BASE, TUNE_DEF[f], (s && s[f]) || {}); })();
 function frameTarget(kind) {
   // the card on the site's page, sized as the Metamorphosis exploration's on the site: on a wide screen (821px and up,
   // wider than tall) a 4:3 card as large as fits with 48px all round, centred, with Back in the margin to its left;
@@ -199,7 +247,7 @@ function updateFrame(dt, snap) {
   { // the Back button and the label: to the left of the card, halfway down, on a wide screen; on a phone, in a row
     // above the card (as Metamorphosis on the site)
     const full = phoneFrame(); siteEl.classList.toggle("side", !full); // (a phone: in a row above the card)
-    if (full) Object.assign(siteEl.style, { left: Math.max(14, FR.x + 7) + "px", top: Math.max(8, FR.y - 38) + "px", right: "", transform: "" });
+    if (full) Object.assign(siteEl.style, { left: Math.max(14, FR.x + 7) + "px", top: Math.max(8, FR.y - 46) + "px", right: "", transform: "" });
     else Object.assign(siteEl.style, { left: Math.max(16, FR.x - 172) + "px", top: FR.y + FR.h / 2 + "px", transform: "translateY(-50%)" }); // (Metamorphosis: 172px left of the card)
   }
   Object.assign(fernEl.style, { left: FR.x + "px", top: FR.y + FR.h * 0.78 + "px", width: FR.w + "px", height: FR.h * 0.22 + "px", opacity: FR.land.toFixed(3) });

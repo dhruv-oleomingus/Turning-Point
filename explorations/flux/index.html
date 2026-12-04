@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Flux — Turning Point</title>
 <link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../shared/explore.css?v=20261126b">
+<link rel="stylesheet" href="../shared/explore.css?v=20261204a">
 <style>
 /* VOICE: wordless; the work alone, seen from a standing eye.
    IDEA: an hourglass — the whole image turns over and the structure pours out into the air.
@@ -52,8 +52,20 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--surround)}
 <nav class="xrail" aria-label="Turning Point">
   <a class="xback" href="../../index.html#explore">Back</a>
   <button type="button" class="xcard" id="postcard" title="Download this view as a postcard (PDF)">Postcard</button>
+    <button type="button" class="xbtn" data-panel="info" aria-controls="info">About</button>
+    <button type="button" class="xbtn xhelp" data-panel="howto" data-close="×" aria-controls="howto" aria-label="How to use" title="How to use">?</button>
 </nav>
-<script src="../shared/explore.js?v=20261126a"></script>
+<aside class="xinfo" id="info" data-placeholder aria-label="About Flux"><p>About Flux: its text is written in the content editor (Explore → Flux).</p></aside>
+<aside class="xinfo" id="howto" aria-label="How to use">
+    <ul>
+      <li>Tap, click or press the space bar to turn the structure upside down; do it again to set it upright.</li>
+      <li>Drag sideways to walk around it.</li>
+      <li>Use the arrows, scroll, or the up and down keys to look up and read the passage.</li>
+      <li><b>Postcard</b> saves the view as a postcard.</li>
+    </ul>
+  </aside>
+<script src="../../js/content.js"></script>
+<script src="../shared/explore.js?v=20261204a"></script>
 <script src="../../js/postcard.js?v=20261126a"></script>
 <script src="../shared/postcard.js?v=20261126b"></script>
 

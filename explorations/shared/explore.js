@@ -46,3 +46,21 @@ window.TPX = (function () {
   const info = document.getElementById("info");
   if (info && info.hasAttribute("data-placeholder")) info.innerHTML = `<p>${item.text}</p>`;
 })();
+
+/* ---------- About and ? (how to use) ----------
+   A button with data-panel="<id>" opens that panel (an .xinfo) and closes any other; pressed again, or Esc,
+   it closes. While open, its label is data-close (default "Close"). */
+(function () {
+  const btns = [...document.querySelectorAll("[data-panel]")];
+  btns.forEach((b) => { b.dataset.label = b.textContent; b.setAttribute("aria-expanded", "false"); });
+  const close = () => btns.forEach((b) => {
+    const p = document.getElementById(b.dataset.panel); if (p) p.classList.remove("is-open");
+    b.setAttribute("aria-expanded", "false"); b.textContent = b.dataset.label;
+  });
+  btns.forEach((b) => b.addEventListener("click", () => {
+    const p = document.getElementById(b.dataset.panel), open = p && !p.classList.contains("is-open");
+    close();
+    if (open) { p.classList.add("is-open"); b.setAttribute("aria-expanded", "true"); b.textContent = b.dataset.close || "Close"; }
+  }));
+  addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+})();

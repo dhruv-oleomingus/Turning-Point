@@ -8,11 +8,12 @@ export class Scroll {
   constructor(start = 0) {
     this.target = this.value = start;
     addEventListener('wheel', (e) => {
+      if (e.target.closest?.('.xinfo')) return;       // let the About text scroll
       e.preventDefault();
       const d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * innerHeight : e.deltaY;
       this.bump(d * INPUT.wheelUnitsPerPixel);
     }, { passive: false });
-    addEventListener('touchstart', (e) => { this.lastY = e.touches[0].clientY; this.lastT = performance.now(); this.velocity = 0; }, { passive: true });
+    addEventListener('touchstart', (e) => { if (e.target.closest?.('.xinfo')) { this.lastY = null; return; } this.lastY = e.touches[0].clientY; this.lastT = performance.now(); this.velocity = 0; }, { passive: true });
     addEventListener('touchmove', (e) => {
       if (this.lastY === null) return;
       e.preventDefault();

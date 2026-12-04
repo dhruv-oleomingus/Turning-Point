@@ -8,29 +8,45 @@
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 <!-- Creature paper: forty square fragments cut from the maps in the author's own MapTextures2 collection. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Noto+Serif:ital,wght@1,700&family=Roboto:wght@400&family=Source+Sans+3:wght@500&display=swap">
-    <link rel="stylesheet" href="./assets/index.css?v=50adeb67">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Noto+Serif:ital,wght@1,700&family=Roboto:wght@400&family=Source+Sans+3:wght@500;600&display=swap">
+    <link rel="stylesheet" href="./assets/index.css?v=4c30549d">
     <style>
-      /* About (top right, as on the other explorations): the text of the piece in a panel on the right */
-      #aboutBtn { position: fixed; z-index: 12; top: 18px; right: 22px; padding: 6px 0; background: none; border: 0; cursor: pointer;
-        font: 500 11px/1 "Source Sans 3", "Helvetica Neue", Arial, sans-serif; letter-spacing: .24em; text-transform: uppercase; color: #2e2e2e; }
-      #aboutBtn:hover, #aboutBtn:focus-visible { color: #fff; outline: none; }
-      #about { box-sizing: border-box; position: fixed; z-index: 11; top: 52px; right: 22px; width: min(380px, calc(100vw - 44px)); max-height: calc(100dvh - 74px);
+      /* In the site: Back, Postcard, About and ? (how to use), one group beside the card, all in the site's style
+         (blue italic on white); a column to the left of the card on a wide screen, a row above it on a phone.
+         About and ? open a panel on the right. (Keep this, the panels and the script at the end when the sketch
+         is copied over again from its own folder.) */
+      #site { gap: 10px 14px; }
+      #site.side { flex-direction: column; align-items: flex-end; gap: 14px; }
+      #site #back, #site .xbtn { font: italic 700 21px/1 "Noto Serif", Georgia, serif; letter-spacing: 0; text-transform: none; color: #4b8fc9;
+        background: #fff; padding: 9px 18px 10px; border: 0; cursor: pointer; text-decoration: none; display: inline-block; }
+      #site .xhelp { padding-left: 12px; padding-right: 12px; min-width: 2em; font-style: normal; }
+      #site #back:hover, #site #back:focus-visible, #site .xbtn:hover, #site .xbtn:focus-visible, #site .xbtn[aria-expanded="true"] { background: #4b8fc9; color: #fff; outline: none; }
+      #site .xbtn[disabled] { opacity: .6; cursor: progress; }
+      .panel { box-sizing: border-box; position: fixed; z-index: 11; top: 22px; right: 22px; width: min(380px, calc(100vw - 44px)); max-height: calc(100dvh - 44px);
         overflow-y: auto; overscroll-behavior: contain; padding: 1.2em 1.3em; background: rgba(255, 255, 255, .96);
         font: 400 clamp(15px, .6rem + .5vw, 19px)/1.45 Roboto, Arial, sans-serif; color: #5d5853;
         opacity: 0; transform: translateY(-8px); pointer-events: none; transition: opacity .5s cubic-bezier(.65,.02,.2,1), transform .6s cubic-bezier(.65,.02,.2,1); }
-      #about.is-open { opacity: 1; transform: none; pointer-events: auto; }
-      #about p { margin: 0 0 .8em; }
-      #about p:last-child { margin-bottom: 0; }
+      .panel.is-open { opacity: 1; transform: none; pointer-events: auto; }
+      .panel p { margin: 0 0 .8em; } .panel p:last-child { margin-bottom: 0; }
+      .panel ul { margin: 0; padding-left: 1.1em; } .panel li { margin: 0 0 .6em; }
     </style>
+    <script>
+      // keep the drawing on the piece's WebGL canvas, so a postcard can be taken of it
+      (function () {
+        const get = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (type, opts) {
+          if (/webgl/.test(type)) opts = Object.assign({}, opts, { preserveDrawingBuffer: true });
+          return get.call(this, type, opts);
+        };
+      })();
+    </script>
   </head>
   <body>
 <div id="stage"></div>
-<nav id="site" aria-label="Site"><a id="back" href="../../index.html#explore">Back</a><span id="kind">Postcard</span></nav>
+<nav id="site" aria-label="Turning Point"><a id="back" href="../../index.html#explore">Back</a><button type="button" class="xbtn" id="postcard" title="Download this view as a postcard (PDF)">Postcard</button><button type="button" class="xbtn" data-panel="about" aria-controls="about">About</button><button type="button" class="xbtn xhelp" data-panel="howto" data-close="×" aria-controls="howto" aria-label="How to use" title="How to use">?</button></nav>
 <canvas id="ink" aria-hidden="true"></canvas>
 <div id="win" aria-hidden="true"><div id="arch"></div></div>
 <div id="ferns" aria-hidden="true"></div>
-<div id="loading">folding paper…</div>
 <div class="tools">
   <button id="snd" type="button" aria-pressed="true">sound on</button>
   <button id="again" type="button">start over</button>
@@ -52,35 +68,61 @@
   </div>
   <div class="row"><span id="cfgMsg" role="status"></span><button id="cfgCopy" type="button">copy</button><button id="cfgReset" type="button">defaults</button></div>
 </section>
-<button id="aboutBtn" type="button" aria-expanded="false" aria-controls="about">About</button>
-<aside id="about" aria-label="About Emergence">
+<aside id="about" class="panel" aria-label="About Emergence">
   <p>This sketch examines the idea of emergence through simple acts of rupture where a structure starts from a nucleus and disperses into unforeseen trajectories.</p>
   <p>A turning point is a place of tension and negotiation. A place from where something new emerges, accumulating in latent force until that critical moment of the new. And what emerges here exceeds the sum of its parts, making its origins increasingly difficult to trace.</p>
   <p>The name Delhi itself, which we imbue with so much significance, comes from such unsettled origins, ever evolving in the imaginations of all who have laid claim to the city. And true to its unsettled name, Delhi has remained a city in perpetual negotiation with itself, like a wobbling pillar of time, bearing successive kingdoms and cultures that have converged and flourished here.</p>
   <p>It is this unreadability of origins, made visible only in retrospect, that allows us to make room for plurality. Here, we hold the past, present and future together without needing to resolve history into a singular sequence of causes and consequences. To recognise that what emerges is never entirely contained within what preceded it.</p>
 </aside>
+<aside id="howto" class="panel" aria-label="How to use">
+  <ul>
+    <li>Press and hold the torn map cell: it splits, again and again, until the cells fill the card. Then jali panels are laid down and an arch gateway appears.</li>
+    <li>When a person walks out into the grass, tap people to split them; when four meet, they raise a building.</li>
+    <li>In the second level, among Humayun's tomb and the ruins, domes float down on balloons; then it starts again.</li>
+    <li><b>sound on / off</b> and <b>start over</b> are at the bottom.</li>
+    <li><b>Postcard</b> saves the view as a postcard.</li>
+  </ul>
+</aside>
 <div id="talk" aria-live="polite"></div>
 <div id="hint" aria-live="polite"></div>
 <!-- three.js r128 is kept in assets/, so the piece needs nothing from outside the site but its fonts -->
 <script src="./assets/three.min.js?v=eb854986"></script>
-<script src="./assets/core.js?v=4eb18360"></script>
-<script src="./assets/environment-sequence.js?v=89194217"></script>
-<script src="./assets/cell-sequence.js?v=575c4f3b"></script>
-<script src="./assets/jali-sequence.js?v=2c0d64a5"></script>
-<script src="./assets/transitions.js?v=b4ce51a8"></script>
-<script src="./assets/shader.js?v=ecbd8fc5"></script>
+<script src="./assets/core.js?v=bfabfc24"></script>
+<script src="./assets/rd.js?v=63abb28d"></script>
+<script src="./assets/environment-sequence.js?v=b7c35c2b"></script>
+<script src="./assets/cell-sequence.js?v=d2d33b82"></script>
+<script src="./assets/jali-sequence.js?v=c0acffcd"></script>
+<script src="./assets/transitions.js?v=e2c86c07"></script>
+<script src="./assets/shader.js?v=27c8406c"></script>
 <script src="./assets/cell-bugs.js?v=17d468ee"></script>
 <script src="./assets/ui.js?v=1d836edb"></script>
-<script src="./assets/main.js?v=e6b417b9"></script>
+<script src="./assets/main.js?v=7a1f9e0c"></script>
+<script src="../../js/postcard.js?v=20261126a"></script>
+<script src="../shared/postcard.js?v=20261126b"></script>
 <script>
-  // About: open and close the text on the right
+  // About and ? (how to use): each opens its panel on the right and closes the other; Esc closes
   (function () {
-    const btn = document.getElementById("aboutBtn"), panel = document.getElementById("about");
-    btn.addEventListener("click", () => {
-      const open = panel.classList.toggle("is-open");
-      btn.setAttribute("aria-expanded", open); btn.textContent = open ? "Close" : "About";
-    });
+    const btns = [...document.querySelectorAll("[data-panel]")];
+    btns.forEach((b) => { b.dataset.label = b.textContent; b.setAttribute("aria-expanded", "false"); });
+    const close = () => btns.forEach((b) => { document.getElementById(b.dataset.panel).classList.remove("is-open"); b.setAttribute("aria-expanded", "false"); b.textContent = b.dataset.label; });
+    btns.forEach((b) => b.addEventListener("click", () => {
+      const p = document.getElementById(b.dataset.panel), open = !p.classList.contains("is-open");
+      close();
+      if (open) { p.classList.add("is-open"); b.setAttribute("aria-expanded", "true"); b.textContent = b.dataset.close || "Close"; }
+    }));
+    addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
   })();
+  // Postcard: the card as it is (the 3D view and the pencil marks over it), cut to the card's frame
+  TPPostcard.attach(document.getElementById("postcard"), () => {
+    const gl = document.querySelector("#stage canvas"), ink = document.getElementById("ink");
+    const kg = gl.width / innerWidth, ki = ink.width / innerWidth;
+    const out = document.createElement("canvas");
+    out.width = Math.round(FR.w * kg); out.height = Math.round(FR.h * kg);
+    const c = out.getContext("2d");
+    c.drawImage(gl, FR.x * kg, FR.y * kg, FR.w * kg, FR.h * kg, 0, 0, out.width, out.height);
+    c.drawImage(ink, FR.x * ki, FR.y * ki, FR.w * ki, FR.h * ki, 0, 0, out.width, out.height);
+    return out;
+  }, "emergence");
 </script>
   </body>
 </html>

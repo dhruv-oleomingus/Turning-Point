@@ -1,120 +1,126 @@
-// The school: a dense shoal of painted fish (art/FISH01.png, cut out by tools/make_fish.py) that forms out
-// of the column's labyrinth and swims across the frame as you scroll, leaving the column behind it.
+// The school: a dense shoal of fish (art/FISH02.png, rigged by tools/make_fish_rig.py) that comes out from
+// behind the column's left side as it turns, crowds the frame and swims on, leaving the column behind.
 //
-// It is built from flat, cleverly layered cards: five depth layers, the far ones smaller, paler and
-// slower, the near ones large and fast (parallax). Each fish is one instance of a single draw call; its
-// shader bends the body in a travelling wave (the tail swings most), varies its colour, breaks part of it
-// into square mosaic cells (as in the reference collage), and casts a soft shadow onto the fish behind.
-// It appears through a reaction–diffusion front that grows out from the column (uReveal).
+// Built from flat, layered cards: five depth layers, the far ones smaller, paler and slower, the near ones
+// large and fast (parallax). Each fish is one instance of a single draw call, made of two cards: its body
+// and its pectoral fin (taken off the body picture, the body painted in under it). The shader moves the
+// fins: the tail sweeps about its join with the body, the dorsal and lower fins ripple, the body flexes
+// with the tail, and the pectoral fin flutters about its hinge, folding towards the body. It also varies
+// each fish's colour and casts a soft shadow onto the fish behind.
+// The far layers swim behind the column (glimpsed between its arms) and arrive first; the near layers
+// follow in front of it and cover the frame. Every fish enters beyond the left edge and leaves beyond the
+// right, so none appears or vanishes in view. (The first, painted fish: school-v1.js.)
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const SCHOOL = {
   layers: [            // far → near. n: fish; size: fish width, × the frame's shorter side; band: school length, × frame width
-    { n: 34, size: 0.24, band: 1.7, pale: 0.30 },
-    { n: 28, size: 0.34, band: 2.0, pale: 0.17 },
-    { n: 22, size: 0.48, band: 2.3, pale: 0.07 },
-    { n: 14, size: 0.68, band: 2.7, pale: 0.0 },
-    { n: 7,  size: 0.98, band: 3.1, pale: 0.0 },
+                       // behind: swims behind the column; from, to: the part of the school phase in which it crosses
+    { n: 34, size: 0.24, band: 1.7, pale: 0.30, behind: true,  from: 0.0,  to: 0.72 },
+    { n: 28, size: 0.34, band: 2.0, pale: 0.17, behind: true,  from: 0.03, to: 0.78 },
+    { n: 28, size: 0.48, band: 2.3, pale: 0.07, behind: false, from: 0.16, to: 0.92 },
+    { n: 18, size: 0.68, band: 2.7, pale: 0.0,  behind: false, from: 0.2,  to: 0.96 },
+    { n: 8,  size: 0.98, band: 3.1, pale: 0.0,  behind: false, from: 0.24, to: 1.0 },
   ],
-  margin: 0.6,         // the school starts and ends this far (× frame width) beyond the frame's edges
-  hues: [0, 0, 0, 0, 0.04, -0.05, 0.09, -0.1, 0.5],   // hue turns: most as painted, a few shifted
-  mosaicShare: 0.4,    // share of fish partly broken into square cells
-  mosaicCells: 30,     // cells across a fish
-  wave: 0.055,         // tail swing, × fish width
+  margin: 0.75,        // the school starts and ends this far (× frame width) beyond the frame's edges
+  hues: [0, 0, 0, 0, 0.04, -0.05, 0.08, -0.08, 0.42, 0.55],   // hue turns: most as painted, a few shifted
+  tail: 0.3,           // tail sweep, radians
+  fins: 0.012,         // dorsal and lower fin ripple, × fish width
+  flutter: 0.22,       // pectoral fin, radians
   shadow: 0.32,        // strength of each fish's shadow on the ones behind
-  revealScale: 1.4,    // the labyrinth of the reveal front, tiles per frame height
+  water: '#fbfaf6',    // what the far fish fade into (the paper)
 };
 
-const PAD = 0.1;       // the card is larger than the fish, for the shadow and the swing
+const PAD = 0.1;       // the body's card is larger than the fish, for the shadow and the sweep
 
 const VERT = /* glsl */`
-attribute vec4 aVar;     // hue (turns), mosaic, phase, paleness
-attribute vec2 aSwim;    // wave speed, wave amount
-uniform float uClock, uAspect;
+attribute float aPart;   // 0 body, 1 pectoral fin
+attribute vec4 aVar;     // hue (turns), unused, phase, paleness
+attribute vec2 aSwim;    // stroke speed, stroke amount
+uniform float uClock, uAspect, uTailA, uFinA, uFlutter;
+uniform vec2 uTail, uHinge;
+uniform vec4 uBody;      // the body's oval: centre, half-axes (in the picture's 0 … 1)
 varying vec2 vUv;
 varying vec4 vVar;
+varying float vPart;
+vec2 toLocal(vec2 f) { return vec2(f.x - 0.5, (f.y - 0.5) / uAspect); }
+vec2 rot(vec2 p, vec2 c, float a) { float s = sin(a), k = cos(a); vec2 d = p - c; return c + vec2(k * d.x - s * d.y, s * d.x + k * d.y); }
 void main() {
-  vUv = uv; vVar = aVar;
-  vec3 p = position;                        // x across the fish (-.5 tail … +.5 head, before padding)
-  float ph = aVar.z * 6.2831;
-  float tail = smoothstep(0.2, -0.55, p.x);
-  float wave = sin(uClock * aSwim.x + ph - p.x * 5.5);
-  p.y += wave * ${SCHOOL.wave.toFixed(3)} * aSwim.y * tail * tail;
-  p.x *= 1.0 - 0.035 * sin(uClock * aSwim.x * 0.5 + ph * 1.7);   // a slight turn of the body
+  vUv = uv; vVar = aVar; vPart = aPart;
+  float t = uClock * aSwim.x + aVar.z * 6.2831;
+  vec3 p = position;
+  if (aPart < 0.5) {
+    vec2 f = (uv - 0.5) * ${(1 + 2 * PAD).toFixed(2)} + 0.5;              // where in the fish picture
+    float tw = smoothstep(uTail.x + 0.04, uTail.x - 0.1, f.x);             // the tail
+    p.xy = rot(p.xy, toLocal(uTail), sin(t) * uTailA * aSwim.y * tw);
+    vec2 e = (f - uBody.xy) / uBody.zw;
+    float fin = smoothstep(1.0, 1.35, dot(e, e)) * (1.0 - tw);            // dorsal and lower fins
+    p.y += sin(t * 1.25 - f.x * 10.0) * uFinA * fin * sign(e.y);
+    p.x += sin(t * 1.1 - f.y * 8.0) * uFinA * 0.7 * fin;
+    float flex = smoothstep(uTail.x + 0.28, uTail.x, f.x) * (1.0 - tw);   // the body follows the tail
+    p.y += sin(t - 0.6) * 0.012 * flex * aSwim.y;
+  } else {
+    vec2 h = toLocal(uHinge);                                              // the pectoral fin, on its hinge
+    float c = t * 1.7 + 1.3;
+    vec2 q = p.xy;
+    q.x = h.x + (q.x - h.x) * (0.84 + 0.16 * cos(c));
+    p.xy = rot(q, h, sin(c) * uFlutter);
+  }
   gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(p, 1.0);
 }`;
 
 const FRAG = /* glsl */`
-uniform sampler2D uFish, uRD;
-uniform vec2 uRes;
-uniform float uReveal, uRevealScale, uAspect, uShadow;
-uniform vec3 uPaper, uTip;
+uniform sampler2D uFish, uFin;
+uniform float uShadow;
+uniform vec3 uWater;
 varying vec2 vUv;
 varying vec4 vVar;
-
-float hash12(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
-float noise(vec2 p) {
-  vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash12(i), hash12(i + vec2(1, 0)), u.x), mix(hash12(i + vec2(0, 1)), hash12(i + vec2(1, 1)), u.x), u.y);
-}
+varying float vPart;
 vec3 hueTurn(vec3 c, float a) {
   const vec3 k = vec3(0.57735);
   float ca = cos(a), sa = sin(a);
   return c * ca + cross(k, c) * sa + k * dot(k, c) * (1.0 - ca);
 }
 void main() {
-  // the reveal: a labyrinth front growing out from the middle of the frame (the column)
-  vec2 s = gl_FragCoord.xy / uRes;
-  vec2 q = (s - 0.5) * vec2(uRes.x / uRes.y, 1.0);
-  float rd = texture2D(uRD, q * uRevealScale + vec2(0.13, 0.71)).r;
-  float v = uReveal * 1.9 - length(q) * 1.15 - (rd - 0.5) * 0.6;
-  if (v <= 0.0) discard;
-  float vis = smoothstep(0.0, max(fwidth(v), 1e-4) * 1.5, v);
-
-  vec2 uv = (vUv - 0.5) * (1.0 + 2.0 * ${PAD.toFixed(2)}) + 0.5;
   vec4 c = vec4(0.0);
-  if (all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0)))) c = texture2D(uFish, uv);
-
-  // mosaic: square cells over patches of the body
-  float cellsX = ${SCHOOL.mosaicCells.toFixed(1)};
-  vec2 cells = vec2(cellsX, cellsX / uAspect);
-  vec2 cell = floor(uv * cells);
-  float blot = noise(uv * 3.2 + vVar.z * 17.0);
-  if (c.a > 0.0 && blot < vVar.y) {
-    vec4 m = texture2D(uFish, (cell + 0.5) / cells);
-    float j = (hash12(cell + vVar.z * 31.0) - 0.5) * 0.22;
-    vec2 g = fract(uv * cells);
-    float grout = smoothstep(0.0, 0.06, min(min(g.x, g.y), min(1.0 - g.x, 1.0 - g.y)));
-    c.rgb = clamp(m.rgb * (1.0 + j), 0.0, 1.0) * mix(0.86, 1.0, grout);
+  float sh;
+  if (vPart < 0.5) {
+    vec2 uv = (vUv - 0.5) * ${(1 + 2 * PAD).toFixed(2)} + 0.5;
+    if (all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0)))) c = texture2D(uFish, uv);
+    sh = texture2D(uFish, uv - vec2(0.035, -0.05), 4.0).a * uShadow;     // onto the fish behind
+  } else {
+    c = texture2D(uFin, vUv);
+    sh = texture2D(uFin, vUv - vec2(0.05, -0.07), 3.0).a * 0.22;         // onto its own body
   }
   c.rgb = hueTurn(c.rgb, vVar.x * 6.2831);
-  c.rgb = mix(c.rgb, uPaper, vVar.w);
-
-  // its own soft shadow, falling down and right onto what is behind
-  float sh = texture2D(uFish, uv - vec2(0.035, -0.05), 4.0).a * uShadow * (1.0 - vVar.w);
+  c.rgb = mix(c.rgb, uWater, vVar.w);
+  sh *= 1.0 - vVar.w;
   float a = c.a + sh * (1.0 - c.a);
   if (a <= 0.003) discard;
-  vec3 col = c.rgb * c.a / a;              // the shadow is black
-
-  // the front's edge: a pink rim, as the labyrinth turns into skin
-  float rim = 1.0 - smoothstep(0.0, 0.07, v);
-  col = mix(col, uTip, rim * 0.9 * step(0.02, c.a));
-  gl_FragColor = vec4(col, a * vis);
+  gl_FragColor = vec4(c.rgb * c.a / a, a);
 }`;
 
 // a small seeded random, so the school is the same on every visit
 function rng(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
 
 export class School {
-  constructor(frame, centreY, fishTexture, rdTexture) {
+  behind = -20;   // depth (along the view, from the school's plane) of the far layers; set by main.js
+  front = 0;      // and of the near layers
+
+  // bodyTexture, finTexture: data/fish/fish02(-fin).webp; rig: data/fish/fish02.json
+  constructor(frame, centreY, bodyTexture, finTexture, rig) {
     this.frame = frame;
-    const img = fishTexture.image;
-    this.aspect = img.width / img.height;
-    fishTexture.colorSpace = THREE.NoColorSpace;
-    fishTexture.anisotropy = 4;
-    const k = 1 + 2 * PAD;
-    const geo = new THREE.PlaneGeometry(k, k / this.aspect, 24, 1);
+    this.aspect = rig.aspect;
+    for (const t of [bodyTexture, finTexture]) { t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; }
+    const k = 1 + 2 * PAD, A = rig.aspect;
+    const body = new THREE.PlaneGeometry(k, k / A, 32, 20);
+    const [u0, v0, u1, v1] = rig.fin;
+    const fin = new THREE.PlaneGeometry(u1 - u0, (v1 - v0) / A, 6, 4);
+    fin.translate((u0 + u1) / 2 - 0.5, ((v0 + v1) / 2 - 0.5) / A, 0.0005);
+    body.setAttribute('aPart', new THREE.Float32BufferAttribute(new Float32Array(body.attributes.position.count).fill(0), 1));
+    fin.setAttribute('aPart', new THREE.Float32BufferAttribute(new Float32Array(fin.attributes.position.count).fill(1), 1));
+    const geo = mergeGeometries([body, fin]);
 
     const R = rng(20261204), fish = [];
     SCHOOL.layers.forEach((L, layer) => {
@@ -128,11 +134,11 @@ export class School {
           size: L.size * (0.82 + R() * 0.36),
           tilt: (R() - 0.5) * 0.18,
           hue: SCHOOL.hues[Math.floor(R() * SCHOOL.hues.length)] + (R() - 0.5) * 0.03,
-          mosaic: R() < SCHOOL.mosaicShare ? 0.3 + R() * 0.55 : 0,
           phase: R(),
           swim: [3.4 + R() * 1.6, 0.7 + R() * 0.6],
           bob: R() * 6.28,
           order: layer + R() * 0.5,
+
         });
       }
     });
@@ -141,8 +147,8 @@ export class School {
 
     const n = fish.length;
     const aVar = new Float32Array(n * 4), aSwim = new Float32Array(n * 2);
-    fish.forEach((f, i) => {
-      aVar.set([f.hue, f.mosaic, f.phase, f.L.pale], i * 4);
+    fish.forEach((f, i) => {                    // drawn in this order: far (behind the column) first
+      aVar.set([f.hue, 0, f.phase, f.L.pale], i * 4);
       aSwim.set(f.swim, i * 2);
     });
     geo.setAttribute('aVar', new THREE.InstancedBufferAttribute(aVar, 4));
@@ -150,14 +156,14 @@ export class School {
 
     this.material = new THREE.ShaderMaterial({
       vertexShader: VERT, fragmentShader: FRAG,
-      transparent: true, depthTest: false, depthWrite: false,
+      transparent: true, depthTest: true, depthWrite: false,     // hidden by the column's arms while behind it
       uniforms: {
-        uFish: { value: fishTexture }, uRD: { value: rdTexture },
-        uRes: { value: new THREE.Vector2(1, 1) }, uClock: { value: 0 },
-        uReveal: { value: 0 }, uRevealScale: { value: SCHOOL.revealScale },
-        uAspect: { value: this.aspect }, uShadow: { value: SCHOOL.shadow },
-        uPaper: { value: new THREE.Vector3(0xfb / 255, 0xfa / 255, 0xf6 / 255) },
-        uTip: { value: new THREE.Vector3(1, 0x48 / 255, 0xb0 / 255) },
+        uFish: { value: bodyTexture }, uFin: { value: finTexture }, uClock: { value: 0 },
+        uAspect: { value: A }, uShadow: { value: SCHOOL.shadow },
+        uTail: { value: new THREE.Vector2(...rig.tail) }, uHinge: { value: new THREE.Vector2(...rig.hinge) },
+        uBody: { value: new THREE.Vector4(...rig.body) },
+        uTailA: { value: SCHOOL.tail }, uFinA: { value: SCHOOL.fins }, uFlutter: { value: SCHOOL.flutter },
+        uWater: { value: new THREE.Vector3(...[1, 3, 5].map((i) => parseInt(SCHOOL.water.slice(i, i + 2), 16) / 255)) },
       },
     });
     this.mesh = new THREE.InstancedMesh(geo, this.material, n);
@@ -171,19 +177,20 @@ export class School {
     this.z = new THREE.Vector3(0, 0, 1);
   }
 
-  // travel: 0 … 1, the school from beyond the left edge to beyond the right; reveal: 0 … 1
-  update({ travel, reveal, clock, viewW, viewH, res }) {
-    const u = this.material.uniforms;
-    u.uReveal.value = reveal; u.uClock.value = clock; u.uRes.value.copy(res);
-    this.mesh.visible = reveal > 0 && travel < 1;
+  // p: the school's progress, 0 … 1 (below 0: not shown)
+  update({ p, clock, viewW, viewH }) {
+    this.material.uniforms.uClock.value = clock;
+    this.mesh.visible = p >= 0 && p <= 1;
     if (!this.mesh.visible) return;
     const base = Math.min(viewW, viewH), M = SCHOOL.margin;
     this.fish.forEach((f, i) => {
       const W = f.L.band;
+      const travel = THREE.MathUtils.clamp((p - f.L.from) / (f.L.to - f.L.from), 0, 1);   // 0, 1: beyond the edges
       const x = f.u - W - M + travel * (W + 1 + 2 * M) + 0.012 * Math.sin(clock * 0.7 + f.bob);
       const y = f.y + 0.012 * Math.sin(clock * 0.9 + f.bob * 1.3);
       const size = f.size * base;
-      this.p.set((x - 0.5) * viewW, (y - 0.5) * viewH, i * 0.001);
+      const z = (f.L.behind ? this.behind : this.front) + i * 0.001;
+      this.p.set((x - 0.5) * viewW, (y - 0.5) * viewH, z);
       this.q.setFromAxisAngle(this.z, f.tilt + 0.04 * Math.sin(clock * 0.6 + f.bob));
       this.s.set(size, size, 1);
       this.mesh.setMatrixAt(i, this.m.compose(this.p, this.q, this.s));

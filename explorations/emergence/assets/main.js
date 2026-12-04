@@ -30,7 +30,7 @@ function frame(now) {
 }
 addEventListener("resize", resize);
 loadMaps().then(() => {
-  document.getElementById("loading").remove();
   resize(); restart();
+  { const at = (location.hash.match(/at=(\w+)/) || [])[1]; if (at) jumpTo(at); } // (the sequence editor's preview)
   requestAnimationFrame(t => { last = t; frame(t); });
 });

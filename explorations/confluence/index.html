@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Confluence — Turning Point</title>
   <link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../shared/explore.css?v=20261126b">
+  <link rel="stylesheet" href="../shared/explore.css?v=20261204a">
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
   <style>
     /* Confluence: a reaction–diffusion pattern cut into a sheet; peel its pieces away and a picture shows
@@ -31,9 +31,10 @@
   <nav class="xrail" aria-label="Turning Point">
     <a class="xback" href="../../index.html#explore">Back</a>
     <button type="button" class="xcard" id="postcard" title="Download this view as a postcard (PDF)">Postcard</button>
+    <button type="button" class="xbtn" data-panel="info" aria-controls="info">About</button>
+    <button type="button" class="xbtn xhelp" data-panel="howto" data-close="×" aria-controls="howto" aria-label="How to use" title="How to use">?</button>
   </nav>
   <header class="xbar">
-    <button type="button" id="infoBtn" aria-expanded="false" aria-controls="info">About</button>
   </header>
 
   <aside class="xinfo" id="info">
@@ -41,7 +42,14 @@
     <p>All surfaces that bind our world together offer this porosity as a counter to absolute containment. Like a newspaper being used to wrap food as the oil permeates out of it; chemicals, sweat, and body heat permeating through the skin; brick structures that breathe with the seasons, water and organisms, gases permeating through the crust of our planet. All negotiating the boundaries of containment.</p>
     <p>Delhi itself has always been in the process of percolating outwards. Seeping through the boundaries that keep getting drawn and redrawn to define it. The markets of old Delhi are built on fragmented walls and boundaries of an empire (Kashmere Gate, Ajmeri Gate). On the streets of Delhi two distinct languages lost their boundaries, they seeped into each other and Urdu was formed.</p>
     <p>As you peel past the surface of this piece you find places in Delhi that have leaked out of containment. Spaces of discourse and protests, or archaic spaces in a transition between private and public. Courtyards and colonnades, places of informal gatherings and domestic negotiations. Small places that make it possible for a city to breathe, for the solidity of its walls and institutions to be challenged — permeating the exchange of art, ideas, histories and stories. Where the dominant doctrine can be peeled away to reveal the raw flesh of the future.</p>
-    <p><em>Take a strand by its top and peel it downwards (tap it anywhere else and its top folds to show you where). Move across the holes to look around behind, and scroll to come closer.</em></p>
+  </aside>
+  <aside class="xinfo" id="howto" aria-label="How to use">
+    <ul>
+      <li>Take a strand by its top and peel it downwards. Tap it anywhere else and its top folds down to show you where to start.</li>
+      <li>Let go too early and it lies back down; peel far enough and it comes away.</li>
+      <li>Move across the holes to look around behind them; scroll to come closer.</li>
+      <li><b>New surface</b> makes the sheet whole again. <b>Postcard</b> saves the view as a postcard.</li>
+    </ul>
   </aside>
 
   <main id="work">
@@ -55,7 +63,7 @@
     <button type="button" id="anew" disabled>New surface</button>
   </nav>
 
-  <script src="../shared/explore.js?v=20261126a"></script>
+  <script src="../shared/explore.js?v=20261204a"></script>
   <script src="../../js/rd.js?v=20261125f"></script>
   <script src="art.js?v=20261130d"></script>
   <script src="peel.js?v=20261201c"></script>
@@ -157,13 +165,6 @@
     // a phone tilted: the layers lean with it too
     addEventListener("deviceorientation", e => { if (e.gamma == null) return; aim({ x: (e.gamma / 30 + 1) / 2 * fw, y: ((e.beta - 40) / 30 + 1) / 2 * fh }); });
     anew.addEventListener("click", () => { anew.disabled = true; hint.classList.remove("is-on"); sheet.regrow(); });
-
-    const info = $("info"), infoBtn = $("infoBtn");
-    infoBtn.addEventListener("click", () => {
-      const open = info.classList.toggle("is-open");
-      infoBtn.setAttribute("aria-expanded", open);
-      infoBtn.textContent = open ? "Close" : "About";
-    });
 
     frame(); addEventListener("resize", frame);
 

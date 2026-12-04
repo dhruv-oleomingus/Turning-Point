@@ -75,8 +75,16 @@ a { color: inherit; text-decoration: none; }
 .xback { font-family: var(--display); font-style: italic; font-weight: 700; font-size: clamp(18px, 1.3vw, 25px); line-height: 1; color: var(--blue);
   background: var(--paper); padding: .3em .6em .36em; }   /* blue on paper, as on the site, so it reads on the grey */
 .xback:hover, .xback:focus-visible { background: var(--blue); color: #fff; outline: none; }
-.xcard { font: 400 var(--small)/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: #2a2622; background: none; border: 0; padding: 0; cursor: pointer; }
-.xcard:hover, .xcard:focus-visible { color: #fff; outline: none; }
+/* Back, Postcard, About and ? (how to use): one group beside the frame, all in the same style: blue italic on
+   a paper label, as on the site. About and ? open a panel on the right (explore.js wires them: data-panel). */
+.xcard, .xrail .xbtn { font-family: var(--display); font-style: italic; font-weight: 700; font-size: clamp(18px, 1.3vw, 25px); line-height: 1;
+  color: var(--blue); background: var(--paper); padding: .3em .6em .36em; border: 0; cursor: pointer; letter-spacing: 0; text-transform: none; }
+.xcard:hover, .xcard:focus-visible, .xrail .xbtn:hover, .xrail .xbtn:focus-visible, .xrail .xbtn[aria-expanded="true"] { background: var(--blue); color: #fff; outline: none; }
+.xrail .xhelp { min-width: 1.9em; text-align: center; padding-left: .45em; padding-right: .45em; font-style: normal; }
+.xinfo { max-height: calc(100dvh - var(--m) * 4); overflow-y: auto; overscroll-behavior: contain; z-index: 13; }
+.xinfo p:last-child { margin-bottom: 0; }
+.xinfo ul { margin: 0; padding-left: 1.1em; }
+.xinfo li { margin: 0 0 .6em; }
 .xcard[disabled] { opacity: .6; cursor: progress; }
 
 /* the postcard, made: a sheet with the card, to download, or to share or email (explorations/shared/postcard.js) */

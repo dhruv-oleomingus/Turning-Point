@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sequence Editor</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Source+Sans+3:wght@400;600&display=swap">
+<style>
+/* The sequence editor: the settings of the jali presses, the arch and the walk out, the tiles into level 2 and the
+   balloon ending (positions, sizes, timings, the camera), for the wide card and the phone's, each with the piece itself
+   running beside it, started at the point being set. The settings come from the piece (TUNE_META in js/core.js). */
+:root {
+  --page: #8a8a8a; --card: #fbfaf7; --ink: #2b2a27; --soft: #6d6a64; --line: #d6d1c6;
+  --pick: #bf6a33; --panel: #f3efe6;
+  --hand: "Cormorant Garamond", Georgia, serif; --sans: "Source Sans 3", "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; background: var(--page); color: var(--ink); font-family: var(--sans); }
+body { display: flex; flex-direction: column; min-height: 100%; padding: 12px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px)); gap: 12px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 20px; color: #fff; }
+h1 { font: italic 600 26px/1 var(--hand); margin: 0; }
+header p { margin: 0; font-size: 13px; color: #efece6; max-width: 70ch; }
+main { display: flex; gap: 16px; align-items: stretch; flex: 1; min-height: 0; flex-wrap: wrap; }
+#view { flex: 1 1 520px; min-width: 0; min-height: 420px; position: relative; background: #7d7d7d; overflow: hidden; box-shadow: 0 0 0 1px rgba(0,0,0,.15); }
+#view iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; background: #8a8a8a; }
+aside { flex: 0 1 380px; min-width: 260px; background: var(--panel); padding: 14px; display: flex; flex-direction: column; gap: 10px; max-height: calc(100vh - 110px); overflow: auto; }
+aside h2 { font: italic 600 20px/1 var(--hand); margin: 4px 0 0; }
+.row { display: flex; gap: 6px; flex-wrap: wrap; }
+button { font: 600 13px/1 var(--sans); color: var(--ink); background: #fff; border: 1px solid var(--line); padding: 8px 11px; cursor: pointer; }
+button:hover { border-color: var(--ink); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--pick); outline-offset: 2px; }
+button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.sl { background: #fff; border: 1px solid var(--line); padding: 8px; display: grid; grid-template-columns: 1fr 52px; gap: 4px 8px; align-items: center; }
+.sl span { grid-column: 1 / 3; font-size: 12px; color: var(--soft); }
+.sl input { width: 100%; accent-color: var(--pick); }
+.sl output { font-variant-numeric: tabular-nums; text-align: right; font-size: 13px; }
+.sl.changed { border-color: var(--pick); }
+.note { font-size: 12px; color: var(--soft); margin: 0; }
+#msg { font-size: 12px; color: var(--pick); min-height: 1em; margin: 0; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Sequence editor</h1>
+  <p>Pick the card (wide or phone) and a sequence; the piece runs beside it from that point. Change a setting and it starts that point again with it. Changes save in this browser and the piece uses them; "copy as code" gives them to paste over TUNE_DEF in js/core.js, so they are the piece's for everyone.</p>
+</header>
+<main>
+  <div id="view" aria-label="The piece, running from the point being set"><iframe id="frame" title="The piece"></iframe></div>
+  <aside>
+    <div class="row" aria-label="Card"><button type="button" data-form="wide">Wide (computer)</button><button type="button" data-form="phone">Phone</button></div>
+    <div class="row" aria-label="Sequence"><button type="button" data-seq="jali">Jali</button><button type="button" data-seq="arch">Arch &amp; walk out</button><button type="button" data-seq="tiles">Tiles into level 2</button><button type="button" data-seq="end">Balloon ending</button></div>
+    <h2>Start from</h2>
+    <div class="row" id="points"></div>
+    <h2>Settings</h2>
+    <div id="sliders"></div>
+    <div class="row"><button type="button" id="replay">play from here again</button></div>
+    <div class="row"><button type="button" id="copy">copy as code</button><button type="button" id="defaults">defaults (this card, this sequence)</button></div>
+    <p id="msg" role="status"></p>
+    <p class="note">The piece reads these as it starts, so each change starts it again. The phone view runs the piece at a phone's size, so it uses the phone's settings.</p>
+  </aside>
+</main>
+<script>
+const frame = document.getElementById("frame"), view = document.getElementById("view");
+const POINTS = {
+  jali: [["press 1", "jali1"], ["press 2", "jali2"], ["press 3", "jali3"], ["press 4", "jali4"], ["moving on (one press)", "jali5"], ["faster (two presses)", "jali6"], ["faster still (three)", "jali7"]],
+  arch: [["the arch (where the camera stops)", "arch"]],
+  tiles: [["the tiles", "tiles"]],
+  end: [["level 2", "level2"], ["the domes and the end", "end"]],
+};
+const SIZE = { wide: [1280, 800], phone: [390, 844] };
+let form = "wide", seq = "jali", at = "jali4", T = null, saved = { wide: {}, phone: {} };
+const msg = t => { document.getElementById("msg").textContent = t; };
+
+// the piece, at the card's size, scaled to fit beside the settings
+function fit() {
+  const [w, h] = SIZE[form], r = view.getBoundingClientRect(), k = Math.min(r.width / w, r.height / h);
+  Object.assign(frame.style, { width: w + "px", height: h + "px", transform: `translate(${(r.width - w * k) / 2}px, ${(r.height - h * k) / 2}px) scale(${k})` });
+}
+new ResizeObserver(fit).observe(view);
+function play() { frame.src = "index.html?t=" + Date.now() + "#at=" + at; fit(); }
+frame.addEventListener("load", () => {
+  if (T) return;
+  try { T = frame.contentWindow.SQUISH_TUNE; } catch (e) {}
+  if (!T) { msg("couldn't read the piece's settings"); return; }
+  try { const s = JSON.parse(localStorage.getItem(T.KEY)); if (s) saved = { wide: s.wide || {}, phone: s.phone || {} }; } catch (e) {}
+  sliders();
+});
+const val = k => saved[form][k] ?? T.DEF[form][k] ?? T.BASE[k];
+const def = k => T.DEF[form][k] ?? T.BASE[k];
+function store() { try { localStorage.setItem(T.KEY, JSON.stringify(saved)); } catch (e) {} }
+
+let again = 0;
+function sliders() {
+  const box = document.getElementById("sliders"); box.innerHTML = "";
+  if (!T) return;
+  for (const [g, k, label, min, max, step] of T.META) {
+    if (g !== seq) continue;
+    const d = document.createElement("label"); d.className = "sl" + (saved[form][k] != null && saved[form][k] !== def(k) ? " changed" : "");
+    const v = val(k), dec = step >= 1 ? 0 : step >= 0.1 ? 1 : step >= 0.01 ? 2 : 3;
+    d.innerHTML = `<span>${label}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${v}" aria-label="${label}"><output>${(+v).toFixed(dec)}</output>`;
+    const inp = d.querySelector("input"), out = d.querySelector("output");
+    inp.addEventListener("input", () => { out.textContent = (+inp.value).toFixed(dec); });
+    inp.addEventListener("change", () => {
+      saved[form][k] = +inp.value; store(); d.classList.toggle("changed", +inp.value !== def(k));
+      clearTimeout(again); again = setTimeout(play, 150); msg("");
+    });
+    box.appendChild(d);
+  }
+}
+function points() {
+  const box = document.getElementById("points"); box.innerHTML = "";
+  if (!POINTS[seq].some(p => p[1] === at)) at = POINTS[seq][Math.min(POINTS[seq].length - 1, seq === "jali" ? 3 : 0)][1];
+  for (const [label, p] of POINTS[seq]) {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.setAttribute("aria-pressed", p === at ? "true" : "false");
+    b.onclick = () => { at = p; points(); play(); }; box.appendChild(b);
+  }
+}
+const press = (sel, key, cur) => document.querySelectorAll(sel).forEach(b => b.setAttribute("aria-pressed", b.dataset[key] === cur ? "true" : "false"));
+document.querySelectorAll("[data-form]").forEach(b => b.onclick = () => { form = b.dataset.form; press("[data-form]", "form", form); sliders(); play(); });
+document.querySelectorAll("[data-seq]").forEach(b => b.onclick = () => { seq = b.dataset.seq; press("[data-seq]", "seq", seq); points(); sliders(); play(); });
+document.getElementById("replay").onclick = play;
+document.getElementById("defaults").onclick = () => {
+  if (!T) return; for (const [g, k] of T.META) if (g === seq) delete saved[form][k];
+  store(); sliders(); play(); msg("back to the defaults");
+};
+document.getElementById("copy").onclick = async () => {
+  if (!T) return;
+  const one = f => "{ " + Object.keys(T.BASE).map(k => k + ": " + +(saved[f][k] ?? T.DEF[f][k] ?? T.BASE[k]).toFixed(4)).join(", ") + " }";
+  const code = "const TUNE_DEF = {\n  wide: " + one("wide") + ",\n  phone: " + one("phone") + ",\n};";
+  try { await navigator.clipboard.writeText(code); msg("copied"); } catch (e) { msg(code); }
+};
+press("[data-form]", "form", form); press("[data-seq]", "seq", seq); points(); play();
+</script>
+</body>
+</html>

@@ -1,24 +1,32 @@
-// Metamorphosis, second version: the column turns as you scroll; its labyrinth spreads and becomes a
-// school of fish that swims across the frame, leaving the column turning behind it. Then again.
+// Metamorphosis, second version: the column turns as you scroll, and between its turns other orders of
+// life take over the frame: a school of fish swims past; a reef of coral rises and sinks.
+// (The texts are in the About panel, in index.html.)
 //
-// One cycle of scrolling (units: see scroll.js) =
-//   turn   – the column turns (and the passages appear inside it, in the first cycles)
-//   school – the cuts spread, the fish form out of the labyrinth and swim past, the cuts close again
-// The column keeps turning throughout. More such interludes (other creatures) can be added as phases.
+// One cycle of scrolling (units: see scroll.js) = the phases in TIMELINE, in order:
+//   turn   – the column turns
+//   school – the fish arrive from the left, first behind the column, then in front of it, cover the frame
+//            and swim away to the right (school.js)
+//   reef   – layers of coral slide up from below, behind and in front of the column; the water picture
+//            slides up behind them; then the water slides down, then the corals (reef.js)
+// The column keeps turning throughout. More interludes can be added as phases.
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { Structure } from './structure.js';
-import { Passages } from './passages.js';
+import { Structure, LOOK, U } from './structure.js';
 import { School } from './school.js';
+import { Reef } from './reef.js';
 import { Scroll } from './scroll.js';
 
 export const TIMELINE = {
-  turn: 8,             // scroll units of turning before the school
-  school: 7,           // scroll units for the school to form, pass and leave
-  turnsPerUnit: 0.25,  // turns of the column per scroll unit (2 turns per turn phase)
+  phases: [            // id, length in scroll units
+    { id: 'turn', length: 4 },     // 1 turn
+    { id: 'school', length: 7 },   // the fish arrive, pass and leave
+    { id: 'turn', length: 4 },
+    { id: 'reef', length: 10 },    // the coral rises, stands and sinks
+  ],
+  turnsPerUnit: 0.25,  // turns of the column per scroll unit
 };
-const VIEW = { widthM: 3, heightM: 5.5, zoomLandscape: 2, zoomPortrait: 2 / 1.75 / 1.2 };
+const VIEW = { widthM: 12, heightM: 5, zoomLandscape: 2, zoomPortrait: 2 / 1.75 / 1.2 };
 const LIGHT = { sky: 1.35, key: 2.7, shadowMapPx: 2048 };
 const PAPER = 0xfbfaf6;
 
@@ -40,20 +48,15 @@ class Frame {
 }
 
 export function evaluate(v) {
-  const L = TIMELINE.turn + TIMELINE.school, cycle = Math.floor(v / L), r = v - cycle * L;
-  return r < TIMELINE.turn
-    ? { cycle, phase: 'turn', t: r / TIMELINE.turn }
-    : { cycle, phase: 'school', t: (r - TIMELINE.turn) / TIMELINE.school };
+  const P = TIMELINE.phases, L = P.reduce((a, p) => a + p.length, 0);
+  const cycle = Math.floor(v / L);
+  let r = v - cycle * L;
+  for (let i = 0; i < P.length; i++) {
+    if (r < P[i].length || i === P.length - 1) return { cycle, index: i, phase: P[i].id, t: Math.min(1, r / P[i].length) };
+    r -= P[i].length;
+  }
 }
 
-// what the school phase does, by its progress p (0 … 1)
-function schoolAt(p) {
-  return {
-    travel: THREE.MathUtils.lerp(0.3, 0.92, p),                  // its dense middle crosses the centre at p ≈ .32; the last leave near p = 1
-    reveal: smoothstep(0.02, 0.32, p),                          // the fish form out of the labyrinth
-    spread: smoothstep(0, 0.22, p) * (1 - smoothstep(0.55, 0.85, p)),   // the column's cuts open and close
-  };
-}
 
 class UI {
   loader = document.getElementById('loader');
@@ -92,25 +95,34 @@ async function start() {
 
   const manager = new THREE.LoadingManager();
   manager.onProgress = (_, done, total) => ui.progress(done / total);
-  if (LOW) manager.setURLModifier((u) => u.replace('/textures_webp/hi/', '/textures_webp/lo/'));
+  // the model's own atlases are replaced by the painted ones (tools/make_atlas.py publish)
+  manager.setURLModifier((u) => u.replace('/textures_webp/hi/', `/textures_bold/${LOW ? 'lo' : 'hi'}/`));
   const texLoader = new THREE.TextureLoader(manager);
 
   const spec = await (await fetch('data/scene.json')).json();
   const frame = new Frame(spec);
-  const [gltf, rd, fishTex] = await Promise.all([
+  const q = LOW ? '-lo' : '';
+  const [gltf, fishTex, finTex, fishRig, coralTex, corals, waterTex] = await Promise.all([
     new GLTFLoader(manager).loadAsync('models/structure_lowpoly.gltf'),
-    texLoader.loadAsync('data/rd_field.png'),
-    texLoader.loadAsync(LOW ? 'data/fish/fish01-lo.webp' : 'data/fish/fish01.webp'),
+    texLoader.loadAsync(`data/fish/fish02${q}.webp`),
+    texLoader.loadAsync(`data/fish/fish02-fin${q}.webp`),
+    fetch('data/fish/fish02.json').then((r) => r.json()),
+    texLoader.loadAsync(LOW ? 'data/coral-3d/corals-lo.webp' : 'data/coral-3d/corals.webp'),
+    fetch('data/coral-3d/corals.json').then((r) => r.json()),
+    texLoader.loadAsync('data/reef/water.png'),
   ]);
-  rd.wrapS = rd.wrapT = THREE.RepeatWrapping;
-  rd.colorSpace = THREE.NoColorSpace;
-  rd.anisotropy = 8;
 
   const structure = new Structure();
-  await structure.load(gltf, rd);
-  const passages = new Passages(frame, spec.viewCentreY, structure.radius);
-  const school = new School(frame, spec.viewCentreY, fishTex, rd);
-  scene.add(structure.group, passages.mesh, school.group);
+  await structure.load(gltf, async (name) => {
+    const field = await texLoader.loadAsync(`models/textures_bold/field/${name.replace('atlas_', 'field_')}.png`);
+    field.flipY = false;                              // glTF's UVs
+    field.colorSpace = THREE.NoColorSpace;
+    return { field };
+  });
+  const school = new School(frame, spec.viewCentreY, fishTex, finTex, fishRig);
+  school.behind = -(16 + structure.radius + 0.6);   // depth behind the column (the interludes sit 16 m in front of it)
+  const reef = new Reef(frame, spec.viewCentreY, coralTex, corals.parts, school.behind, waterTex);
+  scene.add(structure.group, school.group, reef.group);
   structure.group.visible = params.get('hide') !== 'structure';
 
   sun.position.copy(frame.point(-6, spec.viewCentreY + 8, 12));
@@ -125,16 +137,14 @@ async function start() {
   ui.ready();
 
   let aspect = 1, W = 1, H = 1;
-  const res = new THREE.Vector2();
   const resize = () => {
     W = Math.max(1, canvas.clientWidth); H = Math.max(1, canvas.clientHeight);
     renderer.setSize(W, H, false); aspect = W / H;
-    renderer.getDrawingBufferSize(res);
   };
   addEventListener('resize', resize); new ResizeObserver(resize).observe(canvas); resize();
 
   const clock = new THREE.Clock();
-  let swim = 0, prev = scroll.value;
+  let swim = 0, stir = 0, prev = scroll.value;
   const tick = () => {
     const dt = Math.min(clock.getDelta(), 0.1);
     const v = scroll.update(dt), speed = Math.abs(v - prev) / Math.max(dt, 1e-3); prev = v;
@@ -146,23 +156,22 @@ async function start() {
 
     // the view
     const viewH = Math.max(VIEW.heightM, VIEW.widthM / aspect) / (aspect < 1 ? VIEW.zoomPortrait : VIEW.zoomLandscape);
-    const viewW = viewH * aspect, view = { height: viewH };
+    const viewW = viewH * aspect;
     camera.left = -viewW / 2; camera.right = viewW / 2; camera.top = viewH / 2; camera.bottom = -viewH / 2;
     const look = frame.point(0, spec.viewCentreY);
     camera.position.copy(look).addScaledVector(frame.toCamera, 40);
     camera.up.set(0, 1, 0); camera.lookAt(look); camera.updateProjectionMatrix();
 
-    const s = state.phase === 'school' ? schoolAt(state.t) : { travel: 0, reveal: 0, spread: 0 };
-    structure.setSpread(s.spread);
-    school.update({ ...s, clock: swim, viewW, viewH, res });
-    structure.setGap(passages.update(state, view, W, H), frame.right);
+    school.update({ p: state.phase === 'school' ? state.t : -1, clock: swim, viewW, viewH });
+    stir += (Math.min(1, speed * 0.8) - stir) * (1 - Math.exp(-3 * dt));     // how fast you scroll, smoothed
+    reef.update({ p: state.phase === 'reef' ? state.t : -1, time: clock.elapsedTime, viewW, viewH, stir });
 
-    ui.update({ degrees: angle * 180 / Math.PI, showTitle: state.cycle === 0 && state.phase === 'turn' && state.t < 0.25 });
+    ui.update({ degrees: angle * 180 / Math.PI, showTitle: state.cycle === 0 && state.index === 0 && state.t < 0.25 });
     renderer.render(scene, camera);
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
-  window.tp = { scroll, evaluate, structure, school, TIMELINE };
+  window.tp = { scroll, evaluate, structure, school, reef, TIMELINE, VIEW, LOOK, U };
 }
 
 start().catch((e) => {

@@ -1,0 +1,316 @@
+{
+ "parts": [
+  {
+   "name": "yellow-mushroom",
+   "tall": true,
+   "aspect": 0.7789,
+   "foot": 0.0084,
+   "size": 1.178,
+   "uv": [
+    0.0,
+    0.78512,
+    0.15601,
+    0.21488
+   ]
+  },
+  {
+   "name": "blue-vase",
+   "tall": true,
+   "aspect": 0.8497,
+   "foot": 0.005,
+   "size": 1.181,
+   "uv": [
+    0.15796,
+    0.78512,
+    0.17017,
+    0.21488
+   ]
+  },
+  {
+   "name": "orange-antler",
+   "tall": true,
+   "aspect": 0.807,
+   "foot": 0.0047,
+   "size": 1.247,
+   "uv": [
+    0.33008,
+    0.78512,
+    0.16162,
+    0.21488
+   ]
+  },
+  {
+   "name": "orange-frond",
+   "tall": true,
+   "aspect": 0.8271,
+   "foot": 0.0259,
+   "size": 1.027,
+   "uv": [
+    0.49365,
+    0.78512,
+    0.16553,
+    0.21488
+   ]
+  },
+  {
+   "name": "pink-petals",
+   "tall": true,
+   "aspect": 1.0123,
+   "foot": 0.0564,
+   "size": 0.804,
+   "uv": [
+    0.68311,
+    0.57075,
+    0.2002,
+    0.21226
+   ]
+  },
+  {
+   "name": "green-dome",
+   "tall": false,
+   "aspect": 2.2565,
+   "foot": 0.0173,
+   "size": 0.569,
+   "uv": [
+    0.20215,
+    0.09853,
+    0.2002,
+    0.09513
+   ]
+  },
+  {
+   "name": "yellow-cups",
+   "tall": false,
+   "aspect": 1.7694,
+   "foot": 0.0241,
+   "size": 0.573,
+   "uv": [
+    0.60645,
+    0.23113,
+    0.2002,
+    0.12133
+   ]
+  },
+  {
+   "name": "green-seaweed",
+   "tall": true,
+   "aspect": 0.6626,
+   "foot": 0.0061,
+   "size": 0.973,
+   "uv": [
+    0.66113,
+    0.78512,
+    0.13257,
+    0.21488
+   ]
+  },
+  {
+   "name": "blue-yellow-polyps",
+   "tall": false,
+   "aspect": 2.6204,
+   "foot": 0.0231,
+   "size": 0.426,
+   "uv": [
+    0.60645,
+    0.11164,
+    0.2002,
+    0.08202
+   ]
+  },
+  {
+   "name": "blue-tubes",
+   "tall": false,
+   "aspect": 2.7678,
+   "foot": 0.0122,
+   "size": 0.484,
+   "uv": [
+    0.0,
+    0.00026,
+    0.2002,
+    0.07757
+   ]
+  },
+  {
+   "name": "orange-cream-tubes",
+   "tall": true,
+   "aspect": 0.9154,
+   "foot": 0.0123,
+   "size": 0.641,
+   "uv": [
+    0.79565,
+    0.78512,
+    0.18335,
+    0.21488
+   ]
+  },
+  {
+   "name": "cream-tubes",
+   "tall": true,
+   "aspect": 1.2169,
+   "foot": 0.006,
+   "size": 0.655,
+   "uv": [
+    0.60645,
+    0.38941,
+    0.2002,
+    0.17662
+   ]
+  },
+  {
+   "name": "teal-yellow-antler",
+   "tall": true,
+   "aspect": 0.8618,
+   "foot": 0.0035,
+   "size": 1.3,
+   "uv": [
+    0.0,
+    0.56813,
+    0.17261,
+    0.21488
+   ]
+  },
+  {
+   "name": "orange-tube-cluster",
+   "tall": true,
+   "aspect": 1.0165,
+   "foot": 0.0132,
+   "size": 1.194,
+   "uv": [
+    0.0,
+    0.35456,
+    0.2002,
+    0.21148
+   ]
+  },
+  {
+   "name": "cream-vase",
+   "tall": true,
+   "aspect": 1.1357,
+   "foot": 0.0142,
+   "size": 0.901,
+   "uv": [
+    0.4043,
+    0.37683,
+    0.2002,
+    0.1892
+   ]
+  },
+  {
+   "name": "yellow-brain",
+   "tall": false,
+   "aspect": 1.3702,
+   "foot": 0.0324,
+   "size": 0.882,
+   "uv": [
+    0.0,
+    0.19575,
+    0.2002,
+    0.15671
+   ]
+  },
+  {
+   "name": "striped-cups",
+   "tall": false,
+   "aspect": 1.8915,
+   "foot": 0.0465,
+   "size": 0.7,
+   "uv": [
+    0.0,
+    0.07993,
+    0.2002,
+    0.11373
+   ]
+  },
+  {
+   "name": "small-orange-antler",
+   "tall": true,
+   "aspect": 0.9696,
+   "foot": 0.0079,
+   "size": 0.875,
+   "uv": [
+    0.17456,
+    0.56813,
+    0.19409,
+    0.21488
+   ]
+  },
+  {
+   "name": "teal-cactus-coral",
+   "tall": true,
+   "aspect": 0.8292,
+   "foot": 0.0083,
+   "size": 1.068,
+   "uv": [
+    0.37061,
+    0.56813,
+    0.16602,
+    0.21488
+   ]
+  },
+  {
+   "name": "cream-rock",
+   "tall": false,
+   "aspect": 1.1308,
+   "foot": 0.019,
+   "size": 0.829,
+   "uv": [
+    0.20215,
+    0.37605,
+    0.2002,
+    0.18999
+   ]
+  },
+  {
+   "name": "orange-fingers",
+   "tall": false,
+   "aspect": 1.4253,
+   "foot": 0.0201,
+   "size": 0.343,
+   "uv": [
+    0.20215,
+    0.20178,
+    0.2002,
+    0.15068
+   ]
+  },
+  {
+   "name": "rocks",
+   "tall": false,
+   "aspect": 2.3227,
+   "foot": 0.0144,
+   "size": 0.617,
+   "uv": [
+    0.4043,
+    0.10115,
+    0.2002,
+    0.09251
+   ]
+  },
+  {
+   "name": "green-cactus",
+   "tall": true,
+   "aspect": 0.7123,
+   "foot": 0.0053,
+   "size": 0.936,
+   "uv": [
+    0.53857,
+    0.56813,
+    0.14258,
+    0.21488
+   ]
+  },
+  {
+   "name": "green-sprouts",
+   "tall": false,
+   "aspect": 1.5708,
+   "foot": 0.0185,
+   "size": 0.48,
+   "uv": [
+    0.4043,
+    0.21567,
+    0.2002,
+    0.13679
+   ]
+  }
+ ]
+}

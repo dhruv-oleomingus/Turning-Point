@@ -8,12 +8,12 @@
     <meta name="description" content="A web accompaniment to Turning Point — scroll to turn the column." />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
-    <script type="module" src="./src/main.js?v=20261202b"></script>
+    <script type="module" src="./src/main.js?v=20261204c"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-LaL7Vu0w.css">
     <!-- In the site: the shared frame (the postcard's shape, on a grey surround), the site's type, and Back and
          Postcard beside the frame (explorations/shared). The piece itself (src/main.js; the first version, index-v1.html, is the bundle in assets/): it
          sizes itself to #stage, which is placed below; its WebGL canvas keeps its drawing so a postcard can be taken. -->
-    <link rel="stylesheet" href="../shared/explore.css?v=20261126b">
+    <link rel="stylesheet" href="../shared/explore.css?v=20261204a">
     <!-- the passage inside the structure: Noto Serif italic (the risograph print is in src/passages.js) -->
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@1,400&display=swap">
     <style>
@@ -23,6 +23,10 @@
       #stage { box-shadow: none; }
       #ui { overflow: hidden; }
       .in-site #title { top: max(28px, env(safe-area-inset-top)); }
+      .xbar { justify-content: flex-end; }
+      .xbar button { color: #2a2622; }          /* dark ink on the grey round the frame */
+      .xbar button:hover { color: #fff; }
+      .xinfo p:last-child { margin-bottom: 0; }
     </style>
     <script>
       (function () {   // keep the drawing on the piece's canvas (for the postcard)
@@ -39,7 +43,22 @@
     <nav class="xrail" aria-label="Turning Point">
       <a class="xback" href="../../index.html#explore">Back</a>
       <button type="button" class="xcard" id="postcard" title="Download this view as a postcard (PDF)">Postcard</button>
+      <button type="button" class="xbtn" data-panel="info" aria-controls="info">About</button>
+      <button type="button" class="xbtn xhelp" data-panel="howto" data-close="×" aria-controls="howto" aria-label="How to use" title="How to use">?</button>
     </nav>
+    <aside class="xinfo" id="info">
+      <p>Turning Point is a structure held in unsettled motion. A structure that is moving around and away from a center that can no longer claim coherence or completion on its own.</p>
+      <p>This interpretation of our installation invites you to witness the seemingly solid structure rotate and slip in and out of all the patterns that mark its edifice.</p>
+      <p>Moving like an Archimedean screw, you can metamorphose the form into the tendrils of corals and the whorls of a fingerprint, into vegetation patterns on landscapes and the distribution of matter in spiral galaxies, and into many other such ways of organising the universe.</p>
+      <p>Here the moving and volatile structure becomes a demonstration of just how bound we are to other ways of being and other orders of time. A demonstration of how we might slip from an anthropocentric world into a space of true wonder, just by turning long enough to beyond the radius of the known.</p>
+    </aside>
+    <aside class="xinfo" id="howto" aria-label="How to use">
+      <ul>
+        <li>Scroll, swipe or use the arrow keys to turn the column.</li>
+        <li>Keep turning: a school of fish swims past, then a reef of coral rises and sinks. Scroll back to go back.</li>
+        <li><b>Postcard</b> saves the view as a postcard.</li>
+      </ul>
+    </aside>
     <div id="ui">
       <div id="loader"><span>Turning Point</span><div class="bar"><i></i></div></div>
       <div id="title" class="hidden">Turning Point</div>
@@ -47,7 +66,7 @@
       <div id="hint" class="hidden">scroll</div>
       <div id="counter" aria-hidden="true">0000°</div>
     </div>
-    <script src="../shared/explore.js?v=20261126a"></script>
+    <script src="../shared/explore.js?v=20261204a"></script>
     <script src="../../js/postcard.js?v=20261126a"></script>
     <script src="../shared/postcard.js?v=20261126b"></script>
     <script>

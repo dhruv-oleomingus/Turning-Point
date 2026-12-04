@@ -10,7 +10,7 @@
 // into one cell. Squeezing a cell splits it; the cells keep dividing and pack into a tissue culture. When the tissue
 // has filled the screen, the view pulls back, powers-of-ten style: the whole culture shrinks into the circle, and the
 // paper world fades in around it. Everything is drawn by one full-screen shader, in screen pixels.
-const MICRO_MAX = 56;
+const MICRO_MAX = 64; // (the shader holds two vec4s a cell: 64 keeps it within what every phone allows)
 const micro = { phase: "done", t: 0, cells: [], held: null, hideOrb: false, seed: rnd(0, 40), cover: 0, check: 0, waitZoom: 0, z0: 1, squeezed: false };
 const microCellsA = Array.from({ length: MICRO_MAX }, () => new THREE.Vector4()), microCellsB = Array.from({ length: MICRO_MAX }, () => new THREE.Vector4());
 const HEAD_TEX = new THREE.TextureLoader().load("data/head.png");
@@ -77,6 +77,9 @@ const GLSL_CELL_INTRO = `      if (mode == 0) {
         float front = min(abs(d - rin), abs(d - rout)) / 60.0;
         float th = mix(0.97, 0.7, clamp(front, 0.0, 1.0));
         if (m > 0.0) { col = mix(col, texture2D(delhi, cover(sp, 1080.0 / 1438.0, 1.0)).rgb, m * rim); lc = vec3(0.82, 0.8, 0.76); ink = lines((p - centre) / tile + seed * 0.37, th) * m * (1.0 - rim); }`;
+// the cell walls: how thick (in the tissue's pixels, a cell's wall on its side; twice this between two cells), at least
+// and at most, and as a share of the cell's size in between, so small cells get thinner walls
+const CELL_WALL = { min: 7, max: 16, share: 0.1, silver: [0.82, 0.82, 0.82], round: 0.14, grey: { min: 9, max: 20, share: 0.13 }, wobble: 0.8, line: [0.16, 0.22, 0.2], lineOn: false, spoke: 0.35, dot: 0 }; // silver: one flat colour, the jali's own. For the grey (jali) look, once the culture is full: the cells fill out to their Voronoi shapes, hugging the walls (still soft-cornered and a little uneven), round being the corners' radius then (share of the cell; 0.2 while dividing); grey, the walls then, thinner; line(On), a hairline down the middle of each wall (off); dot, a speck at each cell's centre (0: none)
 const GLSL_CELL_TISSUE = `      } else if (jaliT > 0.0 && jStage > 3.5) {
         // the four jali pieces cover the card: the cells are gone for good, and nothing is worked out for them any more.
         // Wherever the jali or what follows does not cover, it is black
@@ -89,27 +92,28 @@ const GLSL_CELL_TISSUE = `      } else if (jaliT > 0.0 && jStage > 3.5) {
         for (int i = 0; i < ${MICRO_MAX}; i++) {
           if (i >= n) break;
           vec2 sq = A[i].zw / (0.5 * (A[i].z + A[i].w));
-          float d = length((p - A[i].xy) / sq) - B[i].z;   // B.z: the cell's weight, which grows it or swells it
+          float d = length((p - A[i].xy) / sq) - B[i].z * (1.0 - gray);   // B.z: the cell's weight, which grows it or swells it (none once grey: plain Voronoi, straight walls)
           if (d < d1) { d1 = d; ct = A[i]; bt = B[i]; }
         }
         cellB = bt; cellC = ct.xy; cellM = 0.5 * (ct.z + ct.w);
         float fillG = 0.0, inReal = 0.0;
         if (d1 < 1e4) {
-          float mr = 0.5 * (ct.z + ct.w), kr = max(4.0, 0.2 * mr), px = 1.0 / k;
+          float mr = 0.5 * (ct.z + ct.w), kr = max(mix(4.0, 1.0, gray), mix(0.2, ${CELL_WALL.round.toFixed(3)}, gray) * mr), px = 1.0 / k, hm = 1e5;
           // how far inside the cell this point is: a smooth minimum of its distances to the walls with every neighbour and to
           // the cell's own reach, so the corners come out rounded (kr is the corner radius)
           // the big cell (several cells merged, kind 0 or 1) fills out to its walls with the rest; a map cell (kind 2) is
           // also held in to its own reach, so it comes out rounded with black round it
           bool big = bt.w < 1.5;
-          float reach = min(mr * 2.3, 0.36 * min(win.z, win.w) / k);                    // never more than a blob: the first cell sits in the middle
-          float acc = big ? 0.0 : exp(-(reach - d1) / kr);
+          float reach = min(mr * mix(2.3, 3.2, gray), 0.36 * min(win.z, win.w) / k); // (further once grey, so no cell inside is cut round by it)                    // never more than a blob: the first cell sits in the middle
+          float acc = big ? 0.0 : exp(min(80.0, -(reach - d1) / kr));
           for (int j = 0; j < ${MICRO_MAX}; j++) {
             if (j >= n) break;
             if (big && B[j].w < 1.5) continue;                                       // no wall inside the big cell
             vec2 o = A[j].xy - ct.xy; float L = length(o);
             if (L < 0.5) continue;
-            if (0.5 * L - length(p - ct.xy) - 0.5 * abs(bt.z - B[j].z) > 14.0 * kr) continue;   // too far to shape this wall at all (its share would be under a millionth)
-            acc += exp(-(0.5 * L - dot(p - ct.xy, o / L) + 0.5 * (bt.z - B[j].z)) / kr);
+            if (0.5 * L - length(p - ct.xy) - 0.5 * abs(bt.z - B[j].z) * (1.0 - gray) > 14.0 * kr) continue;   // too far to shape this wall at all (its share would be under a millionth)
+            float wd = 0.5 * L - dot(p - ct.xy, o / L) + 0.5 * (bt.z - B[j].z) * (1.0 - gray);   // how far in from the wall with this neighbour
+            acc += exp(-wd / kr); hm = min(hm, wd);
           }
           float edge = -kr * log(max(acc, 1e-30));
           // a displaced edge: the outline pushed in and out by noise fixed to the cell (so it travels with the cell and never
@@ -117,8 +121,9 @@ const GLSL_CELL_TISSUE = `      } else if (jaliT > 0.0 && jStage > 3.5) {
           float sz = min(n == 1 ? 1e5 : mr * 1.3, 0.36 * min(win.z, win.w) / k);
           vec2 lq = (p - ct.xy) / sz;
           float dsp = (vnoise(lq * 1.5 + bt.x * 7.0) - 0.5) * 0.95 + (vnoise(lq * 3.6 + bt.x * 3.0) - 0.5) * 0.4 + (vnoise(lq * 11.0 + bt.x) - 0.5) * 0.09;
-          edge += dsp * sz * mix(0.06, 0.62, torn);   // torn only while it is the one first cell; after that, plain organic Voronoi
-          float gap = 3.5 + 2.5 * vnoise(p / 14.0 + bt.x * 5.0);                   // the black between cells, a little uneven
+          edge += dsp * sz * mix(0.06, 0.62, torn) * mix(1.0, ${CELL_WALL.wobble.toFixed(2)}, gray); // (once grey: CELL_WALL.wobble of it, close to the walls, still organic)   // torn only while it is the one first cell; after that, plain organic Voronoi
+          float gap = mix(clamp(${CELL_WALL.share.toFixed(4)} * mr, ${CELL_WALL.min.toFixed(1)}, ${CELL_WALL.max.toFixed(1)}), clamp(${CELL_WALL.grey.share.toFixed(4)} * mr, ${CELL_WALL.grey.min.toFixed(1)}, ${CELL_WALL.grey.max.toFixed(1)}), gray); // the wall, even all along (CELL_WALL above): thinner as it goes grey
+          cellWall = smoothstep(-px * 1.2, 0.0, edge);                          // the wall's band, round each cell (for the grey)
           inReal = smoothstep(gap, gap + px * 1.2, edge);
           // each cell is a window: onto one of the two jalis, or (the map cells) onto the map of Delhi; the walls are silver
           // the map is fixed to the cell: each cell shows its own patch (centred at bt.y, bt.w - 2), at a fixed scale, and the
@@ -134,7 +139,12 @@ const GLSL_CELL_TISSUE = `      } else if (jaliT > 0.0 && jStage > 3.5) {
                    : bt.w > 1.5 ? texture2D(delhi, vec2(muv.x, 1.0 - muv.y)).rgb
                    : bt.w > 0.5 ? texture2D(jali2, cover(sp, 1074.0 / 1500.0, 1.0)).rgb : texture2D(jaliOld, cover(sp, 1093.0 / 1500.0, 1.0)).rgb; // (jali1.jpg: jali1 is now the panels sheet)
           img *= 0.8 + 0.2 * smoothstep(gap, gap + 0.3 * mr, edge);              // a soft shade in from the edge, so each reads as a cell
-          col = mix(col, silver(p - ct.xy) * (0.85 + 0.15 * smoothstep(0.0, gap, edge)), smoothstep(-px * 1.2, 0.0, edge));
+          col = mix(col, vec3(${CELL_WALL.silver.map(v => v.toFixed(3)).join(", ")}), smoothstep(-px * 1.2, 0.0, edge)); // the wall: solid silver, the jali's
+          // for the grey (jali) look only (drawn in transitions.js, 2): the Voronoi itself, a hairline down the middle of
+          // every wall, running on a little past the culture's edge; and the speck at each cell's centre
+          float spokeOut = big ? 1.0 : 1.0 - smoothstep(reach, reach + ${CELL_WALL.spoke.toFixed(3)} * mr * 2.0, length(p - ct.xy));
+          cellLine = ${CELL_WALL.lineOn ? "1.0" : "0.0"} * (1.0 - smoothstep(0.3 * px, 1.0 * px, abs(hm))) * spokeOut * (1.0 - inReal);
+          cellDot = ${CELL_WALL.dot > 0 ? `(1.0 - smoothstep(${(CELL_WALL.dot * 0.6).toFixed(2)} * px, ${CELL_WALL.dot.toFixed(2)} * px, length(p - ct.xy))) * 0.7 * step(1.5, float(n))` : "0.0"}; // (dot 0: none)
           col = mix(col, img, inReal);
           cellIn = inReal;
         }
@@ -175,7 +185,7 @@ const ZOOM_OUT = 0.55;
 // how far back the view is: none for the first cell; pulled back once it splits; then from the third touch on, a little
 // further with every touch, and the tissue spreads to fill the wider view
 // (the jali sequence pulls back a little further once the jali opens: jaliZoom() in jali-sequence.js)
-const zoomTarget = () => (micro.cells.length > 1 ? Math.max(0.28, ZOOM_OUT * Math.pow(0.84, Math.max(0, (micro.touches || 0) - 2))) : 1) * jaliZoom();
+const zoomTarget = () => (micro.cells.length > 1 ? Math.max(0.28, ZOOM_OUT * Math.pow(0.87, Math.max(0, (micro.touches || 0) - 2))) : 1) * jaliZoom();
 // a point on the screen, in the tissue's own coordinates (the view may be pulled back)
 // (the pan comes from the jali sequence: panPx() in jali-sequence.js)
 const toTissue = (x, y) => { const cx = FR.x + FR.w / 2, cy = FR.y + FR.h / 2, z = micro.zk || 1; return [cx + panPx() + (x - cx) / z, cy + (y - cy) / z]; };
@@ -333,7 +343,10 @@ function updateMicro(dt) {
 }
 // every touch sets off a chain: the cell divides, then the cell it just made divides, and the cell beside it further out,
 // and so on for a few generations, rippling outward from the finger and dying away, so you can see what your touch did
-const CHAIN_MAX = 6, CHAIN_STEP = 0.36;
+const CHAIN_MAX = 12, CHAIN_STEP = 0.36;
+// how many splits each touch makes (the first, the second, ...; the last is kept for any after): the culture grows by about
+// the same share each time, 2, 4, 7, 12, 20, 33 cells, and the seventh touch, the biggest, fills it (62)
+const TAP_SPLITS = [1, 2, 3, 5, 8, 13, 29]; // (the last fills it: 33 -> 62)
 function microSplit(c, axis = rnd(0, TAU), auto = false) {
   const first = micro.cells.length === 1;
   const k = mapDivide(c, axis); micro.squeezed = true;
@@ -344,8 +357,8 @@ function microSplit(c, axis = rnd(0, TAU), auto = false) {
   buzz([10, 30, 14]);
   // the chains grow with each touch: the first two splits stand alone, the third carries one step further, the fourth two, …
   micro.touches = (micro.touches || 0) + 1;
-  const chain = { ox: c.tx, oy: c.ty, done: new Set([c, k]) };
-  queueNext(chain, c, k, Math.min(Math.max(0, micro.touches - 2), CHAIN_MAX)); // the first two touches are single splits
+  const chain = { ox: c.tx, oy: c.ty, done: new Set([c, k]), left: TAP_SPLITS[Math.min(micro.touches, TAP_SPLITS.length) - 1] - 1 };
+  queueNext(chain, c, k, CHAIN_MAX); // (as many more splits as this touch is due, chain.left)
   hint(micro.cells.length < 4 ? "tap a cell" : "");
   return k;
 }
@@ -353,11 +366,13 @@ function microSplit(c, axis = rnd(0, TAU), auto = false) {
 function queueNext(chain, from, made, depth) {
   if (depth <= 0) return;
   const next = [];
+  if (chain.left != null && chain.left <= 0) return;
   if (made) next.push(made);
   const d0 = Math.hypot(from.tx - chain.ox, from.ty - chain.oy);
   const near = micro.cells.filter(o => !chain.done.has(o) && Math.hypot(o.tx - chain.ox, o.ty - chain.oy) >= d0)
     .sort((a, b) => Math.hypot(a.tx - from.tx, a.ty - from.ty) - Math.hypot(b.tx - from.tx, b.ty - from.ty))[0];
-  if (near) { chain.done.add(near); next.push(near); }
+  if (near && (chain.left == null || chain.left > next.length)) { chain.done.add(near); next.push(near); }
+  if (chain.left != null) { next.length = Math.min(next.length, chain.left); chain.left -= next.length; }
   for (const o of next) (micro.pending = micro.pending || []).push({ chain, cell: o, depth: depth - 1, t: CHAIN_STEP * (reduced ? 1.6 : 1) });
 }
 function runChains(dt) {

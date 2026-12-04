@@ -6,7 +6,7 @@
 // shared declarations: every uniform any piece uses, noise, colours
 const GLSL_DECLARATIONS = `uniform sampler2D field; uniform sampler2D maps; uniform vec2 res; uniform float dpr; uniform int mode; uniform int n;
     uniform vec4 A[${MICRO_MAX}]; uniform vec4 B[${MICRO_MAX}];
-    uniform vec2 centre; uniform float rin, rout, rim; uniform vec2 orbC; uniform float orbR, k, tissueA, bgA, seed, tile, dissolve; uniform float wrap; uniform float cellR; uniform sampler2D delhi, delhi1950, headT, jali1, jali2; uniform vec4 rev, zoomL; uniform float fillAmt, tm, torn, gray, jaliT, jaliS, jaliR, jaliI, jaliSweep, jStage; uniform sampler2D jaliFull; uniform vec2 jaliP, jaliPs; uniform vec2 crackP[8]; uniform vec2 crackC[5]; uniform sampler2D jaliOld; uniform int pcN; uniform float jPan, jN; uniform vec4 pcR[16]; uniform vec4 pcA[16]; uniform float pcS[16]; uniform vec3 bgCol;
+    uniform vec2 centre; uniform float rin, rout, rim; uniform vec2 orbC; uniform float orbR, k, tissueA, bgA, seed, tile, dissolve; uniform float wrap; uniform float cellR; uniform sampler2D delhi, delhi1950, headT, jali2; uniform vec4 rev, zoomL; uniform float fillAmt, tm, torn, gray, jaliT, jaliS, jaliR, jaliI, jaliSweep, jStage; uniform vec2 jaliP, jaliPs; uniform vec2 crackP[8]; uniform vec2 crackC[5]; uniform sampler2D jaliOld; uniform int pcN; uniform float jPan, jN; uniform vec4 pcR[16]; uniform vec4 pcA[16]; uniform float pcS[16]; uniform vec3 bgCol;
     float jSeam = 0.0; // the dark seams round the jali panels (jali-sequence.js), kept dark when all turns white (transitions.js)
     uniform vec4 win; uniform float mapOff, cutR, cutA, cutP, hole, lift; uniform vec2 cutC;
     float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -20,14 +20,14 @@ const GLSL_DECLARATIONS = `uniform sampler2D field; uniform sampler2D maps; unif
     const vec3 OLIVE = vec3(0.84, 0.80, 0.68), OUTL = vec3(0.47, 0.45, 0.42), WHITE = vec3(0.985, 0.98, 0.965);
     const vec3 BEAN = vec3(0.788, 0.298, 0.282), BEANL = vec3(0.86, 0.43, 0.40), CHK = vec3(0.09, 0.08, 0.08), CREAM = vec3(0.93, 0.91, 0.84);
     vec2 rot2(vec2 v, float a){ float c = cos(a), s = sin(a); return vec2(c * v.x + s * v.y, -s * v.x + c * v.y); }
-    uniform sampler2D archFull, archFrontT, jali103; uniform vec2 archR; uniform float envWhite; uniform vec2 envView;   // transition 4, jali -> environment (and the jali's 103x panel)`;
+    uniform sampler2D archFull, archFrontT, jaliF1; uniform vec3 jCuts; uniform float jRows, jEvery, jPressT; uniform vec2 archR; uniform float envWhite; uniform vec2 envView;   // transition 4, jali -> environment (and the jali's 103x panel)`;
 const GLSL_HELPERS = `    float lines(vec2 q, float th){ float v = texture2D(field, q).r; float aa = max(fwidth(v) * 0.75, 0.01); return smoothstep(th - aa, th + aa, v); }
     // an image laid over the whole screen (cover-fitted), a little enlarged by z
     vec2 cover(vec2 sp, float asp, float z){ float sc = max(win.z / asp, win.w) * z; return (sp - win.xy - win.zw * 0.5) / (vec2(asp, 1.0) * sc) * vec2(1.0, -1.0) + 0.5; }`;
 const GLSL_MAP_AT = `    vec3 mapAt(vec2 q){ vec2 uv = clamp((q - win.xy) / win.zw, 0.0, 1.0); return texture2D(delhi, vec2(uv.x, 1.0 - uv.y)).rgb; }`;
 const GLSL_MAIN_OPEN = `    void main(){
       vec2 sp = vec2(gl_FragCoord.x / dpr, res.y - gl_FragCoord.y / dpr);   // this pixel, in screen points
-      vec4 cellB = vec4(0.0); float cellIn = 0.0, cellWall = 0.0, cellM = 1.0; vec2 cellC = vec2(-1e5);`;
+      vec4 cellB = vec4(0.0); float cellIn = 0.0, cellWall = 0.0, cellM = 1.0, cellLine = 0.0, cellDot = 0.0; vec2 cellC = vec2(-1e5);`;
 const GLSL_MAIN_VIEW = `      float inCircle = 1.0 - smoothstep(orbR - 1.5, orbR + 1.5, distance(sp, orbC));
       vec2 p = centre + (sp - orbC) / k;                                    // where it falls in the tissue, as the view pulls back
       vec3 col = paper(sp), lc = THREAD; float ink = 0.0;`;

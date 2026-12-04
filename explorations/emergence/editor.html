@@ -114,7 +114,7 @@ function load() {
 // the phone's own layout (its upright 2:3 card), and how far back each level's view starts there
 const KEYP = "squish-levels-phone-v1";
 const DEF_PHONE = [
-  [{ x: -0.573, y: 0.803, s: 1, zoom: true }, { x: 0.34, y: 0.8, s: 1.32, zoom: true }, { x: 1.3, y: 0.816, s: 1.9, zoom: false }],
+  [{ x: 0.429, y: 0.813, s: 1, zoom: true }, { x: -0.494, y: 0.815, s: 2.54, zoom: true }, { x: 1.3, y: 0.817, s: 1.86, zoom: false }],
   [{ id: "ruins", x: 0.267, y: 0.87, zoom: false }, { id: "sit", x: 0.774, y: 0.679, zoom: false }],
 ];
 const DEF_VIEW = [0.6, 0.5];
@@ -136,7 +136,7 @@ const items = () => levels[cur];
 const imgs = {};
 const img = src => { if (!imgs[src]) { const i = new Image(); i.onload = i.onerror = () => { for (const k in comp) delete comp[k]; draw(); }; i.src = src; imgs[src] = i; } return imgs[src]; };
 const ok = i => i && i.complete && i.naturalWidth;
-L1.parts.forEach(p => img(p[0])); L2.ruins.concat(L2.sit).forEach(p => img(p[0])); ["data/green.jpg", "data/l2-jali.jpg", "data/walk3.png", "data/bdisc.png"].forEach(img);
+L1.parts.forEach(p => img(p[0])); L2.ruins.concat(L2.sit).forEach(p => img(p[0])); ["data/green.jpg", "data/l2-jali.jpg", "walk3.png", "data/bdisc.png"].forEach(img);
 
 // a set of pieces drawn once onto one canvas (cached): { cv, x, y, w, h } in the pieces' own pixels
 const comp = {};
@@ -172,7 +172,7 @@ function box(b) {
   return { x: ax, y: ay, w: bx - ax, h: (y1 - y0) / 1500 * k * H, hb: by - ay, cx, foot, c, d };
 }
 function person(u, v, h) { // a person for scale: the walk sheet's first frame (768px; feet at 708, middle at 408) and the disc
-  const wk = imgs["data/walk3.png"], hd = imgs["data/bdisc.png"]; if (!ok(wk)) return;
+  const wk = imgs["walk3.png"], hd = imgs["data/bdisc.png"]; if (!ok(wk)) return;
   const [fx, fy] = P(u, v), S = h * kf() * H * 768 / 682, k = S / 768, dx = fx - 408 * k, dy = fy - 708 * k;
   ctx.globalAlpha = 0.85; ctx.drawImage(wk, 0, 0, 768, 768, dx, dy, S, S);
   if (ok(hd)) { const D = 229 * k; ctx.drawImage(hd, dx + 419 * k - D / 2, dy + 140 * k - D / 2, D, D); }

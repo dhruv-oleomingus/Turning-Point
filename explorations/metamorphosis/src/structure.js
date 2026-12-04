@@ -1,7 +1,11 @@
 // The column: four pillars of rotated arms, assembled from the low-poly model and repeated upwards so it
-// can turn like a screw for ever. Its arms wear their rust atlas textures, cut through by one bold
-// reaction–diffusion labyrinth (data/rd_field.png) that is laid flat on every face. `spread` widens
-// the cuts until the arms dissolve into lace, edged in the risograph pink, for the passage into the school.
+// can turn like a screw for ever. Each arm reads two atlases laid out on the model's UVs:
+//   models/textures_bold/{hi,lo}/atlas_*.webp – its paint (from art/atlas/*.png, published by
+//                                                 tools/make_atlas.py); it is perforated only where
+//                                                 the paint is transparent
+//   models/textures_bold/field/field_*.png     – the bold reaction–diffusion pattern, used only for the
+//                                                 passage into the school: `spread` cuts it ever deeper
+//                                                 until the arms dissolve into lace, edged in pink
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -11,9 +15,9 @@ const COPIES = 3;
 const twist = row => THREE.MathUtils.degToRad(2 * Math.max(0, row - 2));
 
 export const LOOK = {
-  rdTileM: 3.2,        // one tile of the labyrinth covers this many metres of steel (larger = bolder)
-  cut: 0.71,           // threshold: the field above it is cut away (higher = fewer, thinner holes)
-  spreadCut: 0.16,     // the threshold at full spread (the holes merge)
+  cut: 1.01,           // the field's cut when not spreading: above 1, it cuts nothing (only the paint's
+                       // transparency perforates). Lower it (e.g. 0.71) to cut the bold pattern too.
+  spreadCut: 0.16,     // the field's cut at full spread (the holes merge into lace)
   occlusion: 0.4,
 };
 
@@ -24,8 +28,6 @@ export const U = {
   uAxis: { value: new THREE.Vector2() },
   uRadius: { value: 1 },
   uOcclusion: { value: LOOK.occlusion },
-  uRD: { value: null },
-  uRDScale: { value: 1 / LOOK.rdTileM },
   uCut: { value: LOOK.cut },
   uSpread: { value: 0 },
   uTip: { value: new THREE.Color('#ff48b0') },
@@ -34,8 +36,10 @@ export const U = {
 const VERT_HEAD = /* glsl */`
 varying vec3 vTpPos;
 varying vec3 vTpN;
-varying vec3 vTpWorld;`;
+varying vec3 vTpWorld;
+varying vec2 vTpUv;`;
 const VERT_BODY = /* glsl */`
+vTpUv = uv;
 vTpPos = position;
 vTpN = normal;
 vec4 tpW = vec4(transformed, 1.0);
@@ -48,30 +52,27 @@ const FRAG_HEAD = /* glsl */`
 varying vec3 vTpPos;
 varying vec3 vTpN;
 varying vec3 vTpWorld;
+varying vec2 vTpUv;
 uniform vec4 uGap;
 uniform vec2 uRight;
 uniform vec2 uAxis;
 uniform float uRadius, uOcclusion;
-uniform sampler2D uRD;
-uniform float uRDScale, uCut;
+uniform sampler2D uField, uPaint;
+uniform float uCut;
 bool tpInGap(vec3 w) {
   if (uGap.y <= 0.0 || abs(w.y - uGap.x) >= uGap.y) return false;
   return uGap.z * dot(w.xz - uAxis, uRight) > -uGap.w;
 }
-// The labyrinth, laid flat on each face: across the face and up it (top and bottom faces: in plan).
-float tpField() {
-  vec2 nh = normalize(vTpN.xz + vec2(1e-5, 0.0));
-  vec2 p = abs(vTpN.y) > 0.7 ? vTpPos.xz : vec2(dot(vTpPos.xz, vec2(-nh.y, nh.x)), vTpPos.y);
-  return texture2D(uRD, p * uRDScale + vec2(0.31, 0.17)).r;
-}`;
+// the pattern, from this arm's field atlas
+float tpField() { return texture2D(uField, vTpUv).r; }`;
 
-function patchColour(mat) {
+function patchColour(mat, field) {
   mat.alphaTest = 0.5;
   mat.alphaToCoverage = true;
   mat.side = THREE.DoubleSide;
   mat.transparent = false;
   mat.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, U);
+    Object.assign(s.uniforms, U, { uField: { value: field } });
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>' + VERT_HEAD)
       .replace('#include <begin_vertex>', '#include <begin_vertex>' + VERT_BODY);
@@ -81,15 +82,14 @@ uniform float uSpread;
 uniform vec3 uTip;`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 if (tpInGap(vTpWorld)) discard;`)
-      // the rust colour only: the old fine slits (in the atlas's alpha) are left out
       .replace('#include <map_fragment>', `
 #ifdef USE_MAP
-  diffuseColor.rgb *= texture2D(map, vMapUv).rgb;
+  diffuseColor *= texture2D(map, vMapUv);            // the paint, and its transparency (the perforations)
 #endif
 {
   float f = tpField();
   float w = max(fwidth(f), 1e-4);
-  diffuseColor.a = clamp(0.5 + (uCut - f) / (2.0 * w), 0.0, 1.0);
+  diffuseColor.a = min(diffuseColor.a, clamp(0.5 + (uCut - f) / (2.0 * w), 0.0, 1.0));
   // while spreading, the cut edges glow pink: the pattern turning into living skin
   float rim = smoothstep(uCut - 0.16, uCut - 0.01, f) * uSpread;
   diffuseColor.rgb = mix(diffuseColor.rgb, uTip, rim * 0.85);
@@ -106,17 +106,17 @@ if (tpInGap(vTpWorld)) discard;`)
   mat.needsUpdate = true;
 }
 
-function depthMaterial() {
+function depthMaterial(field, paint) {
   const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, U);
+    Object.assign(s.uniforms, U, { uField: { value: field }, uPaint: { value: paint } });
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>' + VERT_HEAD)
       .replace('#include <begin_vertex>', '#include <begin_vertex>' + VERT_BODY);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>' + FRAG_HEAD)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-if (tpInGap(vTpWorld) || tpField() > uCut) discard;`);
+if (tpInGap(vTpWorld) || tpField() > uCut || texture2D(uPaint, vTpUv).a < 0.5) discard;`);
   };
   m.customProgramCacheKey = () => 'tp2-depth';
   return m;
@@ -157,8 +157,8 @@ export class Structure {
 
   constructor() { this.group.add(this.stack); }
 
-  async load(gltf, rdTexture) {
-    U.uRD.value = rdTexture;
+  // textures: (atlasName) => { field } (see main.js; the colour atlas is the material's map); an arm without an atlas is never cut
+  async load(gltf, textures) {
     const root = gltf.scene;
     root.updateMatrixWorld(true);
     (root.getObjectByName('LP_Root') ?? root).getWorldPosition(this.axis);
@@ -191,20 +191,26 @@ export class Structure {
       add(src.material, flipWinding(src.geometry.clone().applyMatrix4(base.clone().multiply(mirror).multiply(local))));
     }
 
-    const depth = depthMaterial(), m4 = new THREE.Matrix4();
+    const none = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);    // no field: never cut
+    const opaque = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+    none.needsUpdate = opaque.needsUpdate = true;
+    const m4 = new THREE.Matrix4();
     for (const [mat, list] of byMat) {
       const g = mergeGeometries(list, false);
       list.forEach((x) => x.dispose());
       if (!g) continue;
       const pos = g.attributes.position;
       for (let i = 0; i < pos.count; i++) this.radius = Math.max(this.radius, Math.hypot(pos.getX(i), pos.getZ(i)));
+      const atlas = /LP_Atlas_(P\d_[A-Z])/.exec(mat.name)?.[1];
+      const tex = atlas ? await textures(`atlas_${atlas}`) : null;
       if (mat.map) mat.map.anisotropy = 8;
-      patchColour(mat);
+      const field = tex ? tex.field : none;
+      patchColour(mat, field);
       const mesh = new THREE.InstancedMesh(g, mat, COPIES);
       for (let i = 0; i < COPIES; i++) mesh.setMatrixAt(i, m4.makeTranslation(0, (i - 1) * PERIOD, 0));
       mesh.frustumCulled = false;
       mesh.castShadow = mesh.receiveShadow = true;
-      mesh.customDepthMaterial = depth;
+      mesh.customDepthMaterial = depthMaterial(field, mat.map ?? opaque);
       this.stack.add(mesh);
     }
     U.uAxis.value.set(this.axis.x, this.axis.z);
