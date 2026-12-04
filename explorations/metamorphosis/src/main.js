@@ -27,7 +27,9 @@ export const TIMELINE = {
   ],
   turnsPerUnit: 0.25,  // turns of the column per scroll unit
 };
-const VIEW = { widthM: 12, heightM: 5, zoomLandscape: 2, zoomPortrait: 2 / 1.75 / 1.2 };
+// the view: on a wide screen, at least heightM tall and widthM wide, then zoomed in by zoomLandscape;
+// on an upright screen (a phone), portraitWidthM wide (the column is about 6.3 m across its arms)
+const VIEW = { widthM: 12, heightM: 5, zoomLandscape: 2, portraitWidthM: 6 };
 const LIGHT = { sky: 1.35, key: 2.7, shadowMapPx: 2048 };
 const PAPER = 0xfbfaf6;
 
@@ -160,7 +162,7 @@ async function start() {
     structure.setScrew(angle);
 
     // the view
-    const viewH = Math.max(VIEW.heightM, VIEW.widthM / aspect) / (aspect < 1 ? VIEW.zoomPortrait : VIEW.zoomLandscape);
+    const viewH = aspect < 1 ? VIEW.portraitWidthM / aspect : Math.max(VIEW.heightM, VIEW.widthM / aspect) / VIEW.zoomLandscape;
     const viewW = viewH * aspect;
     camera.left = -viewW / 2; camera.right = viewW / 2; camera.top = viewH / 2; camera.bottom = -viewH / 2;
     const look = frame.point(0, spec.viewCentreY);
