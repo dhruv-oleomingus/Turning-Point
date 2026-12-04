@@ -1,0 +1,244 @@
+{
+ "doc": [
+  3000,
+  2000
+ ],
+ "background": "background",
+ "layers": [
+  {
+   "file": "01-green-dome",
+   "name": "green-dome",
+   "psd": "Layer 9",
+   "bbox": [
+    818,
+    1534,
+    1604,
+    2081
+   ],
+   "leafy": false,
+   "first": true
+  },
+  {
+   "file": "02-teal-yellow-antler",
+   "name": "teal-yellow-antler",
+   "psd": "Layer 11",
+   "bbox": [
+    1116,
+    165,
+    2541,
+    1723
+   ],
+   "leafy": false,
+   "first": true
+  },
+  {
+   "file": "03-cream-rock",
+   "name": "cream-rock",
+   "psd": "Layer 12",
+   "bbox": [
+    1742,
+    1314,
+    2398,
+    2056
+   ],
+   "leafy": false,
+   "first": true
+  },
+  {
+   "file": "04-green-blades",
+   "name": "green-blades",
+   "psd": "Layer 17",
+   "bbox": [
+    582,
+    384,
+    1841,
+    1481
+   ],
+   "leafy": true,
+   "first": true
+  },
+  {
+   "file": "05-teal-cactus",
+   "name": "teal-cactus",
+   "psd": "Layer 14",
+   "bbox": [
+    1816,
+    600,
+    2830,
+    2028
+   ],
+   "leafy": false,
+   "first": true
+  },
+  {
+   "file": "06-teal-cactus-2",
+   "name": "teal-cactus-2",
+   "psd": "Layer 14 copy",
+   "bbox": [
+    -459,
+    449,
+    555,
+    1877
+   ],
+   "leafy": false,
+   "first": true
+  },
+  {
+   "file": "07-seaweed",
+   "name": "seaweed",
+   "psd": "Layer 7",
+   "bbox": [
+    409,
+    828,
+    1082,
+    1817
+   ],
+   "leafy": true,
+   "first": false
+  },
+  {
+   "file": "08-seaweed-2",
+   "name": "seaweed-2",
+   "psd": "Layer 7 copy",
+   "bbox": [
+    2450,
+    649,
+    3123,
+    1638
+   ],
+   "leafy": true,
+   "first": false
+  },
+  {
+   "file": "09-pink-petals",
+   "name": "pink-petals",
+   "psd": "Layer 5",
+   "bbox": [
+    0,
+    974,
+    842,
+    1760
+   ],
+   "leafy": false,
+   "first": false
+  },
+  {
+   "file": "10-orange-frond",
+   "name": "orange-frond",
+   "psd": "Layer 3",
+   "bbox": [
+    2122,
+    974,
+    3198,
+    2161
+   ],
+   "leafy": true,
+   "first": false
+  },
+  {
+   "file": "11-orange-tubes",
+   "name": "orange-tubes",
+   "psd": "Layer 15",
+   "bbox": [
+    693,
+    1143,
+    1379,
+    2059
+   ],
+   "leafy": false,
+   "first": false
+  },
+  {
+   "file": "12-blue-vase",
+   "name": "blue-vase",
+   "psd": "Layer 1",
+   "bbox": [
+    876,
+    611,
+    2125,
+    2056
+   ],
+   "leafy": false,
+   "first": false
+  },
+  {
+   "file": "13-cream-tubes",
+   "name": "cream-tubes",
+   "psd": "Layer 4",
+   "bbox": [
+    1058,
+    1240,
+    1566,
+    2206
+   ],
+   "leafy": false,
+   "first": false
+  },
+  {
+   "file": "14-blue-polyps",
+   "name": "blue-polyps",
+   "psd": "Layer 2",
+   "bbox": [
+    -69,
+    1458,
+    942,
+    2175
+   ],
+   "leafy": false,
+   "first": false
+  },
+  {
+   "file": "15-pale-tubes",
+   "name": "pale-tubes",
+   "psd": "Layer 8",
+   "bbox": [
+    545,
+    1481,
+    1147,
+    2175
+   ],
+   "leafy": false,
+   "first": false
+  },
+  {
+   "file": "16-yellow-brain",
+   "name": "yellow-brain",
+   "psd": "Layer 6",
+   "bbox": [
+    1359,
+    1593,
+    2070,
+    2161
+   ],
+   "leafy": false,
+   "first": false
+  },
+  {
+   "file": "17-blue-tubes",
+   "name": "blue-tubes",
+   "psd": "Layer 10",
+   "bbox": [
+    1881,
+    1760,
+    2515,
+    2115
+   ],
+   "leafy": false,
+   "first": false
+  },
+  {
+   "file": "18-pale-tubes-2",
+   "name": "pale-tubes-2",
+   "psd": "Layer 8 copy",
+   "bbox": [
+    2359,
+    1481,
+    2961,
+    2175
+   ],
+   "leafy": false,
+   "first": false
+  }
+ ],
+ "note": "From COMPOSITE.psd, back to front. bbox = [x0, y0, x1, y1] in the document. first: rises before the background."
+}

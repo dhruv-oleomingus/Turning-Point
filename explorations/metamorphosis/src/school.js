@@ -88,9 +88,11 @@ void main() {
   if (vPart < 0.5) {
     vec2 uv = (vUv - 0.5) * ${(1 + 2 * PAD).toFixed(2)} + 0.5;
     if (all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0)))) c = texture2D(uFish, uv);
+    c.a *= smoothstep(0.0, 0.01, min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y)));
     sh = texture2D(uFish, uv - vec2(0.035, -0.05), 4.0).a * uShadow;     // onto the fish behind
   } else {
     c = texture2D(uFin, vUv);
+    c.a *= smoothstep(0.0, 0.03, min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y)));   // never a hard edge at the card's border
     sh = texture2D(uFin, vUv - vec2(0.05, -0.07), 3.0).a * 0.22;         // onto its own body
   }
   c.rgb = hueTurn(c.rgb, vVar.x * 6.2831);
@@ -109,7 +111,8 @@ export class School {
   front = 0;      // and of the near layers
 
   // bodyTexture, finTexture: data/fish/fish02(-fin).webp; rig: data/fish/fish02.json
-  constructor(frame, centreY, bodyTexture, finTexture, rig) {
+  // layers: SCHOOL.layers, or others (the reef's one fish: a single layer of one)
+  constructor(frame, centreY, bodyTexture, finTexture, rig, layers = SCHOOL.layers) {
     this.frame = frame;
     this.aspect = rig.aspect;
     for (const t of [bodyTexture, finTexture]) { t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; }
@@ -123,7 +126,7 @@ export class School {
     const geo = mergeGeometries([body, fin]);
 
     const R = rng(20261204), fish = [];
-    SCHOOL.layers.forEach((L, layer) => {
+    layers.forEach((L, layer) => {
       const ys = [...Array(L.n).keys()].map((i) => (i + 0.15 + R() * 0.7) / L.n);
       for (let i = 0; i < L.n; i++) {
         const peak = (R() + R() + R()) / 3;              // dense in the middle of the school, sparse at its ends
@@ -178,6 +181,14 @@ export class School {
   }
 
   // p: the school's progress, 0 … 1 (below 0: not shown)
+  // place fish i directly (x, y in the school's plane, size: its width), for a fish steered by someone else
+  place(i, x, y, size, tilt, clock) {
+    this.material.uniforms.uClock.value = clock;
+    this.p.set(x, y, 0); this.q.setFromAxisAngle(this.z, tilt); this.s.set(size, size, 1);
+    this.mesh.setMatrixAt(i, this.m.compose(this.p, this.q, this.s));
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+
   update({ p, clock, viewW, viewH }) {
     this.material.uniforms.uClock.value = clock;
     this.mesh.visible = p >= 0 && p <= 1;

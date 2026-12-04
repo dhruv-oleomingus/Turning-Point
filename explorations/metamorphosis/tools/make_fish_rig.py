@@ -33,7 +33,9 @@ m = np.asarray(mask)
 # the fin on its own (soft edge)
 fa = np.asarray(mask.filter(ImageFilter.GaussianBlur(1.5))).astype(np.float32) / 255
 fin = np.dstack([a[..., :3], (a[..., 3] * fa).astype(np.uint8)])
-fx0, fy0, fx1, fy1 = Image.fromarray(fin, 'RGBA').getchannel('A').point(lambda v: 255 if v > 4 else 0).getbbox()
+fx0, fy0, fx1, fy1 = Image.fromarray(fin, 'RGBA').getchannel('A').point(lambda v: 255 if v > 0 else 0).getbbox()
+FPAD = 10                                    # clear space round the fin (no hard edge at its picture's border)
+fx0, fy0, fx1, fy1 = max(0, fx0 - FPAD), max(0, fy0 - FPAD), min(im.width, fx1 + FPAD), min(im.height, fy1 + FPAD)
 # the body, with the body under the fin filled from a patch of body beside it (PATCH: its offset),
 # blended in at the edge
 PATCH = (-300, 30)
