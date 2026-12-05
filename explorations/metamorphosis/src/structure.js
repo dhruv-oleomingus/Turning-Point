@@ -10,7 +10,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { clayArm } from './clay.js';
+import { clayArm, clayShape } from './clay.js';
 
 export const ROW_H = 0.3, HALF = 22 * ROW_H, PERIOD = 2 * HALF;
 const COPIES = 3;
@@ -183,6 +183,9 @@ export class Structure {
   stack = new THREE.Group();
   axis = new THREE.Vector3();
   radius = 0;
+  // every arm of one period, for what walks on them (bugs.js): pillar, row (1 … 22), and for its two copies
+  // (the lower half, and the mirrored upper half) where it is (box → stack) and its clay shape (box → box)
+  arms = new Map();
 
   constructor() { this.group.add(this.stack); }
 
@@ -217,7 +220,16 @@ export class Structure {
       const local = new THREE.Matrix4().makeTranslation(0, (s.row - 1) * ROW_H, 0).multiply(new THREE.Matrix4().makeRotationY(twist(s.row)));
       if (s.flipped) local.multiply(flip);
       const base = toAxis.clone().multiply(pivot.matrixWorld);
-      const arm = (copy) => clay ? clayArm(src.geometry, s.pillar * 1009 + s.row * 31 + copy * 503, detail) : src.geometry.clone();
+      const seed = (copy) => s.pillar * 1009 + s.row * 31 + copy * 503;
+      const arm = (copy) => clay ? clayArm(src.geometry, seed(copy), detail) : src.geometry.clone();
+      src.geometry.computeBoundingBox();
+      const lo = src.geometry.boundingBox.min.toArray(), hi = src.geometry.boundingBox.max.toArray();
+      const plain = (x, y, z, ss, t, out, o = 0) => { out[o] = x; out[o + 1] = y; out[o + 2] = z; return out; };
+      this.arms.set(`${s.pillar}:${s.row}`, {
+        pillar: s.pillar, row: s.row, flipped: s.flipped, lo, hi,
+        place: [base.clone().multiply(local), base.clone().multiply(mirror).multiply(local)],
+        shape: clay ? [clayShape(lo, hi, seed(0)), clayShape(lo, hi, seed(1))] : [plain, plain],
+      });
       add(src.material, arm(0).applyMatrix4(base.clone().multiply(local)));
       add(src.material, flipWinding(arm(1).applyMatrix4(base.clone().multiply(mirror).multiply(local))));
     }

@@ -39,10 +39,11 @@ export const REEF = {
 // through the reaction–diffusion pattern (data/rd_reveal.webp, as the reef's background); going back,
 // the front barks shrink away first and the green dissolves the same way
 export const TREES = {
-  first: [0.0, 0.16],        // the first barks pop up, one after another
-  background: [0.05, 0.27],  // the background grows in behind them
-  rest: [0.12, 0.38],        // the rest of the barks
-  restOut: [0.62, 0.8], backgroundOut: [0.72, 0.9], firstOut: [0.82, 0.98],
+  first: [0.0, 0.23],        // the first barks pop up, one after another
+  background: [0.07, 0.39],  // the background grows in behind them
+  rest: [0.17, 0.55],        // the rest of the barks; then the forest stands until the moths come
+  // they do not go by themselves: the moths' swarm covers them and takes them away (main.js, moths.js)
+  restOut: [2, 3], backgroundOut: [2, 3], firstOut: [2, 3],
   stagger: 0.8,              // 0.8: one after another, just overlapping
   sway: 0, leafSway: 0.02,   // the trunks stand still; the saplings (trees.json: leafy) sway a little
   drift: 0.05,               // the barks slide sideways as you scroll, the front ones most (0: still)

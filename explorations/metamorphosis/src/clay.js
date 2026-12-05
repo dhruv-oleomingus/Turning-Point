@@ -107,12 +107,14 @@ function template(box, detail) {
   return T;
 }
 
-// box: the model's arm (an indexed BufferGeometry: 6 quads, triangles (0,1,2) (0,2,3)); seed: any integer;
-// detail: 1 (desktop) or less (phones: fewer points)
-export function clayArm(box, seed, detail = 1) {
-  const C = CLAY, k = C.shape, R = rand(seed), T = template(box, detail);
-  const { lo, hi, half, centre, r } = T, n = T.pos.length / 3;
-
+// One arm's clay shape, as a function: where a point of the plain box ends up. The arm's own unevenness comes
+// from its seed. lo, hi: the box's corners; s, t: where the point is across its face (0 … 1 each way; the
+// face bulges most in the middle), or 0.5, 0.5 for a point that is not on a face's grid. clayArm uses it to
+// build the arm; the bugs (bugs.js) use it to find the surface they walk on.
+export function clayShape(lo, hi, seed) {
+  const C = CLAY, k = C.shape, R = rand(seed);
+  const half = lo.map((v, i) => (hi[i] - v) / 2), centre = lo.map((v, i) => (v + hi[i]) / 2);
+  const r = Math.min(C.radius, Math.min(...half) * 0.7);
   const lumps = waves(R, 5, C.lumpSize, C.lumps * k);
   const rw = waves(R, 3, 0.7, 1);
   // thumb presses on the faces you see: the sides (±z) and the tip (+x)
@@ -129,12 +131,9 @@ export function clayArm(box, seed, detail = 1) {
   const thickY = R.uni(-1, 1) * C.thickness * k, thickZ = R.uni(-1, 1) * C.thickness * k;
   const twist = THREE.MathUtils.degToRad(R.uni(-1, 1) * C.twist * k);
   const pillow = C.pillow * k, rv = C.radiusVary * k;
-
-  const out = new Float32Array(n * 3), uv = new Float32Array(n * 2);
-  const UV = box.attributes.uv, cu = T.corners.map((q) => q.map((i) => [UV.getX(i), UV.getY(i)]));
-  let lastX = NaN, rr = r, wy = 0, wz = 0;
-  for (let i = 0; i < n; i++) {
-    const x = T.pos[i * 3], y = T.pos[i * 3 + 1], z = T.pos[i * 3 + 2], s = T.st[i * 2], t = T.st[i * 2 + 1];
+  let lastX = NaN, rr = r;
+  // out: an array to write x, y, z into (at offset o)
+  return function shape(x, y, z, s, t, out, o = 0) {
     if (x !== lastX) { lastX = x; rr = r * (1 + rv * Math.tanh(rw(x, 0, 0))); }
     // round: the nearest point of the shrunk box, then out by the radius (plus the bulge, lumps and presses)
     const cx = Math.min(Math.max(x, lo[0] + rr), hi[0] - rr), cy = Math.min(Math.max(y, lo[1] + rr), hi[1] - rr), cz = Math.min(Math.max(z, lo[2] + rr), hi[2] - rr);
@@ -150,7 +149,21 @@ export function clayArm(box, seed, detail = 1) {
     py += bend * (1 - u * u) + wobY(px, 0, 0) - droop * Math.max(0, u - 0.4) ** 2 / 0.36;
     pz += wobZ(px, 0, 0);
     const ang = twist * u, ry = py - centre[1], rz = pz - centre[2], co = Math.cos(ang), si = Math.sin(ang);
-    out[i * 3] = px; out[i * 3 + 1] = centre[1] + ry * co - rz * si; out[i * 3 + 2] = centre[2] + ry * si + rz * co;
+    out[o] = px; out[o + 1] = centre[1] + ry * co - rz * si; out[o + 2] = centre[2] + ry * si + rz * co;
+    return out;
+  };
+}
+
+// box: the model's arm (an indexed BufferGeometry: 6 quads, triangles (0,1,2) (0,2,3)); seed: any integer;
+// detail: 1 (desktop) or less (phones: fewer points)
+export function clayArm(box, seed, detail = 1) {
+  const T = template(box, detail), n = T.pos.length / 3;
+  const shape = clayShape(T.lo, T.hi, seed);
+  const out = new Float32Array(n * 3), uv = new Float32Array(n * 2);
+  const UV = box.attributes.uv, cu = T.corners.map((q) => q.map((i) => [UV.getX(i), UV.getY(i)]));
+  for (let i = 0; i < n; i++) {
+    const s = T.st[i * 2], t = T.st[i * 2 + 1];
+    shape(T.pos[i * 3], T.pos[i * 3 + 1], T.pos[i * 3 + 2], s, t, out, i * 3);
     const q = cu[T.face[i]];
     uv[i * 2] = (1 - s) * (1 - t) * q[0][0] + s * (1 - t) * q[1][0] + s * t * q[2][0] + (1 - s) * t * q[3][0];
     uv[i * 2 + 1] = (1 - s) * (1 - t) * q[0][1] + s * (1 - t) * q[1][1] + s * t * q[2][1] + (1 - s) * t * q[3][1];

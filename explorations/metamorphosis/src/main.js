@@ -11,14 +11,19 @@
 //            fish weaves across between the layers; then all of it in reverse (reef.js)
 //   trees    – the barks of TREES.psd (data/trees-psd/) pop up one by one, back to front, while the green
 //            background grows in through the reaction–diffusion pattern; they drift a little as you scroll;
-//            then all of it in reverse (reef.js, timing TREES)
-// The column keeps turning throughout. More interludes can be added as phases.
+//            and the forest stands (reef.js, timing TREES)
+//   moths    – one moth flies up across the forest, then a swarm follows and covers the frame; under it the
+//            trees are taken away, so when it has flown on the column is there again (moths.js)
+// The column keeps turning throughout, and a few clay bugs crawl on it, up and down its pillars (bugs.js).
+// More interludes can be added as phases.
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { Structure, LOOK, U } from './structure.js';
+import { Structure, LOOK, U, HALF } from './structure.js';
+import { Bugs } from './bugs.js';
 import { School } from './school.js';
 import { Reef, TREES } from './reef.js';
+import { Moths, MOTHS } from './moths.js';
 import { Scroll } from './scroll.js';
 
 export const TIMELINE = {
@@ -28,7 +33,8 @@ export const TIMELINE = {
     { id: 'turn', length: 2 },     // half a turn before the reef
     { id: 'reef', length: 14 },    // the reef rises, a fish crosses it, the reef sinks
     { id: 'turn', length: 2 },     // half a turn before the trees
-    { id: 'trees', length: 10 },   // the barks rise, the forest stands a while, the barks sink
+    { id: 'trees', length: 7 },    // the barks pop up, the forest stands a while
+    { id: 'moths', length: 10 },   // one moth flies up across it, then a swarm covers it and leaves the column
   ],
   turnsPerUnit: 0.25,  // turns of the column per scroll unit
 };
@@ -159,7 +165,22 @@ async function start() {
     scene.add(reef.group);
     if (window.tp) window.tp.reef = reef;
   };
-  let trees = null;
+  let trees = null, moths = null, bugs = null;
+  // the bugs that crawl on the column (?nobugs: none)
+  const loadBugs = async () => {
+    if (params.has('nobugs')) return;
+    const [tex, bspec] = await Promise.all([new THREE.TextureLoader().loadAsync(`data/bugs/bug1${q}.webp`),
+      fetch('data/bugs/bug1.json').then((r) => r.json())]);
+    bugs = new Bugs(structure, bspec, tex, spec.viewCentreY);
+    if (window.tp) window.tp.bugs = bugs;
+  };
+  const loadMoths = async () => {
+    const [tex, mspec] = await Promise.all([new THREE.TextureLoader().loadAsync(`data/moth/moths${q}.webp`),
+      fetch('data/moth/moths.json').then((r) => r.json())]);
+    moths = new Moths(frame, spec.viewCentreY, tex, mspec);
+    scene.add(moths.group);
+    if (window.tp) window.tp.moths = moths;
+  };
   const loadTrees = async () => {
     const loader = new THREE.TextureLoader();
     const tex = (f) => loader.loadAsync(`data/trees-psd/${f}${LOW ? '-lo' : ''}.${f === treesSpec.background ? 'jpg' : 'webp'}`);
@@ -191,7 +212,7 @@ async function start() {
   addEventListener('resize', resize); new ResizeObserver(resize).observe(canvas); resize();
 
   const clock = new THREE.Clock();
-  let swim = 0, stir = 0, prev = scroll.value, stopAt = -1, stopAngle = 0;
+  let swim = 0, stir = 0, prev = scroll.value, stopAt = -1, stopAngle = 0, lastViewH = 8;
   const tick = () => {
     const dt = Math.min(clock.getDelta(), 0.1);
     const v = scroll.update(dt), speed = Math.abs(v - prev) / Math.max(dt, 1e-3); prev = v;
@@ -203,10 +224,11 @@ async function start() {
       if (clock.elapsedTime - stopAt >= 1 / STOP.fps) { stopAt = clock.elapsedTime; stopAngle = angle + (Math.random() - 0.5) * 2 * STOP.jitter; }
       structure.setScrew(stopAngle);
     } else structure.setScrew(angle);
+    bugs?.update({ v, screw: ((STOP ? stopAngle : angle) / (Math.PI * 2)) * HALF, dt, viewH: lastViewH });
 
     // the view
     const viewH = aspect < 1 ? VIEW.portraitWidthM / aspect : Math.max(VIEW.heightM, VIEW.widthM / aspect) / VIEW.zoomLandscape;
-    const viewW = viewH * aspect;
+    const viewW = viewH * aspect; lastViewH = viewH;
     camera.left = -viewW / 2; camera.right = viewW / 2; camera.top = viewH / 2; camera.bottom = -viewH / 2;
     const look = frame.point(0, spec.viewCentreY);
     camera.position.copy(look).addScaledVector(frame.toCamera, 40);
@@ -215,15 +237,20 @@ async function start() {
     school.update({ p: state.phase === 'school' ? state.t : -1, clock: swim, viewW, viewH });
     stir += (Math.min(1, speed * 0.8) - stir) * (1 - Math.exp(-3 * dt));     // how fast you scroll, smoothed
     reef?.update({ p: state.phase === 'reef' ? state.t : -1, time: clock.elapsedTime, viewW, viewH, stir, clock: swim });
-    trees?.update({ p: state.phase === 'trees' ? state.t : -1, time: clock.elapsedTime, viewW, viewH, stir });
+    // the trees stand until the moths' swarm covers the frame, and are gone when it has passed
+    const treesP = state.phase === 'trees' ? state.t : state.phase === 'moths' && state.t < MOTHS.swap ? 1 : -1;
+    trees?.update({ p: treesP, time: clock.elapsedTime, viewW, viewH, stir });
+    moths?.update({ p: state.phase === 'moths' ? state.t : -1, clock: swim, viewW, viewH });
 
     ui.update({ degrees: angle * 180 / Math.PI, showTitle: state.cycle === 0 && state.index === 0 && state.t < 0.25 });
     renderer.render(scene, camera);
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
+  loadBugs().catch((e) => console.error('Metamorphosis: the bugs did not load', e));
   loadReef().catch((e) => console.error('Metamorphosis: the reef did not load', e))
-    .then(() => loadTrees()).catch((e) => console.error('Metamorphosis: the trees did not load', e));
+    .then(() => loadTrees()).catch((e) => console.error('Metamorphosis: the trees did not load', e))
+    .then(() => loadMoths()).catch((e) => console.error('Metamorphosis: the moths did not load', e));
   window.tp = { scroll, evaluate, structure, school, reef, TIMELINE, VIEW, LOOK, U };
 }
 
