@@ -4,10 +4,14 @@
 // timing (TREES below), and the barks drift a little sideways, the front ones more, as you scroll.
 //
 // As you scroll:
-//   1. the first corals (the back ones, reef.json: first) slide up from below, in front of the turning column;
-//   2. the background grows in behind them through the bold reaction–diffusion pattern (data/rd_reveal.webp:
-//      the column's own labyrinth over broad soft patches) and hides the column;
-//   3. the rest of the corals slide up, back to front, until the picture is whole;
+//   0. while the school of fish crowds the frame (main.js: the school phase), the background grows in behind
+//      the near fish, from left to right in their wake, through the bold reaction–diffusion pattern
+//      (data/rd_reveal.webp: the column's own labyrinth over broad soft patches), and hides the column; so
+//      when the fish have passed, the reef's water is there (REEF.underSchool);
+//   1. the corals slide up from below, over it, front to back: the nearest first, then each layer behind
+//      them, rising behind the ones already there, until the picture is whole (REEF.frontFirst);
+//   2. (a reef without the school, as the trees: the background grows in here, behind the first ones, and
+//      the first corals (reef.json: first) rise before it, the rest after, back to front);
 //   4. one fish swims across, weaving between the layers of coral: it passes behind some and in front of
 //      others, changing its place in the stack only where nothing it would pass through is in the way;
 //   5. then all of it in reverse, back to the column.
@@ -19,9 +23,14 @@ import * as THREE from 'three';
 import { School } from './school.js';
 
 export const REEF = {
+  underSchool: [0.487, 0.673], // the background grows in behind the school (part of the school phase), when
+                             // its near fish cover the frame; null: in the reef phase instead (background)
+  sweep: 0.62,               // … from left to right, in the school's wake (0: all over at once, as the pattern)
+  frontFirst: [0.0, 0.3],    // the corals slide up front to back, one after another, over this (null: first,
+  frontStagger: 0.7,         //   then rest, below, back to front); 0.7: each starts well after the one in front
   first: [0.0, 0.14],        // the first corals slide up (each a little after the one behind it)
-  background: [0.05, 0.24],  // the background grows in (while the first are still rising)
-  rest: [0.11, 0.27],        // the rest of the corals (while the background is still rising)
+  background: [0.05, 0.24],  // the background grows in (when it is not already there: underSchool null)
+  rest: [0.11, 0.27],        // the rest of the corals
   fish: [0.24, 0.66],        // the fish swims across
   // going back: the same, in reverse, over these
   restOut: [0.7, 0.82], backgroundOut: [0.78, 0.93], firstOut: [0.86, 0.99],
@@ -48,7 +57,7 @@ export const TREES = {
   sway: 0, leafSway: 0.02,   // the trunks stand still; the saplings (trees.json: leafy) sway a little
   drift: 0.05,               // the barks slide sideways as you scroll, the front ones most (0: still)
   enter: 'pop',
-  pop: 1.7,                  // how far a bark overshoots as it pops up (0: none)
+  pop: 0.8,                  // how springy a bark is as it pops up: 0.8 overshoots by 2.4% (1.7: 10%; 0: none)
   backgroundIn: 'rd',
   maskTiles: 1.0,            // the pattern's tiles across the picture: fewer = bolder blobs
 };
@@ -75,11 +84,15 @@ void main() {
 const FRAG = /* glsl */`
 uniform sampler2D uTex, uMask;
 uniform float uReveal;     // below 0: no pattern; else the pattern's threshold, 1 (nothing) … -0.05 (all)
-uniform vec2 uMaskRep;
+uniform float uSweep;      // how much the reveal goes from left to right across the frame (0: not at all)
+uniform vec2 uMaskRep, uFrame;   // uFrame: the frame's left edge and width, in the picture's u
 varying vec2 vUv;
 void main() {
   vec4 c = texture2D(uTex, vUv);
-  if (uReveal > -0.5) c.a *= clamp(30.0 * (texture2D(uMask, vUv * uMaskRep).r - uReveal), 0.0, 1.0);   // as the site's reveal
+  if (uReveal > -0.5) {                                                        // as the site's reveal
+    float f = mix(texture2D(uMask, vUv * uMaskRep).r, 1.0 - clamp((vUv.x - uFrame.x) / uFrame.y, 0.0, 1.0), uSweep);
+    c.a *= clamp(30.0 * (f - uReveal), 0.0, 1.0);
+  }
   if (c.a < 0.004) discard;
   gl_FragColor = c;
 }`;
@@ -102,7 +115,8 @@ export class Reef {
         vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthTest: false, depthWrite: false,
         uniforms: { uTex: { value: tex }, uTime: { value: 0 }, uStir: { value: 0 }, uSway: { value: opts.sway ?? 0 },
                     uLeafy: { value: opts.leafy ? 1 : 0 }, uSeed: { value: Math.random() },
-                    uMask: { value: textures.mask ?? null }, uReveal: { value: -1 },
+                    uMask: { value: textures.mask ?? null }, uReveal: { value: -1 }, uSweep: { value: 0 },
+                    uFrame: { value: new THREE.Vector2(0, 1) },
                     uMaskRep: { value: new THREE.Vector2(T.maskTiles ?? 1, (T.maskTiles ?? 1) / this.aspect) } },
       }));
       m.renderOrder = order; m.frustumCulled = false;
@@ -118,9 +132,7 @@ export class Reef {
     firsts.forEach((L, k) => { L.group = 'first'; L.k = k / Math.max(1, firsts.length - 1); });
     rest.forEach((L, k) => { L.group = 'rest'; L.k = k / Math.max(1, rest.length - 1); });
 
-    this.fish = null;
-    if (!fish) return;
-    // each layer's shape, small, for the fish (drawn from its picture once it has loaded)
+    // each layer's shape, small, for the fish to find its way between them
     this.masks = this.layers.map((L) => {
       const cv = document.createElement('canvas'); cv.width = MASK_W; cv.height = MASK_H;
       const g = cv.getContext('2d'), [x0, y0, x1, y1] = L.bbox, img = textures.layers[L.index].image;
@@ -129,7 +141,10 @@ export class Reef {
       for (let i = 0; i < m.length; i++) m[i] = d[i * 4 + 3] > 40 ? 1 : 0;
       return m;
     });
+    this.W = 1; this.H = 1;
 
+    this.fish = null;
+    if (!fish) return;
     // the one fish
     this.fish = new School(frame, centreY, fish.body, fish.fin, fish.rig,
       [{ n: 1, size: 1, band: 1, pale: 0, behind: false, from: 0, to: 1 }]);
@@ -172,20 +187,39 @@ export class Reef {
     return false;
   }
 
-  // p: the reef phase's progress, 0 … 1 (below 0: not shown); stir: 0 … 1, how fast the visitor scrolls
-  update({ p, time, viewW, viewH, stir = 0, clock = time }) {
-    const on = p >= 0 && p <= 1;
+  // the background alone, growing in behind the school's near fish (k: 0 … 1), drawn before them and setting
+  // the depth there, so the fish behind the column are hidden by it and the near ones pass in front
+  underSchool(k, W, H, viewW) {
+    const bg = this.background, m = bg.material;
+    this.place(bg, [0, 0, ...this.spec.doc], 1, W, H);
+    bg.visible = k > 0; bg.renderOrder = 15;                     // before the school (renderOrder 20)
+    m.depthTest = true; m.depthFunc = THREE.AlwaysDepth; m.depthWrite = true;
+    m.uniforms.uReveal.value = 1 - 1.05 * k; m.uniforms.uSweep.value = this.T.sweep ?? 0;
+    m.uniforms.uFrame.value.set(0.5 - viewW / W / 2, viewW / W);
+    for (const L of this.layers) L.mesh.visible = false;
+    if (this.fish) this.fish.mesh.visible = false;
+  }
+
+  // p: the reef phase's progress, 0 … 1 (below 0: not shown); stir: 0 … 1, how fast the visitor scrolls;
+  // school: the school phase's progress (below 0: not in it), for the background that grows in behind it
+  update({ p, time, viewW, viewH, stir = 0, clock = time, school = -1 }) {
+    const T = this.T, U = T.underSchool;
+    const W = Math.max(viewW, viewH * this.aspect), H = W / this.aspect;          // the picture covers the frame
+    this.W = W; this.H = H;
+    const pre = !!U && school >= U[0] && school <= 1 && !(p >= 0 && p <= 1);   // (a boolean: three draws unless visible === false)
+    const on = (p >= 0 && p <= 1) || pre;
     this.group.visible = on;
     if (!on) return;
-    const W = Math.max(viewW, viewH * this.aspect), H = W / this.aspect;          // the picture covers the frame
-    const T = this.T;
+    if (pre) { this.underSchool(clamp01((school - U[0]) / (U[1] - U[0])), W, H, viewW); return; }
+    { const m = this.background.material; this.background.renderOrder = 100;
+      m.depthTest = false; m.depthFunc = THREE.LessEqualDepth; m.depthWrite = false; m.uniforms.uSweep.value = 0; }
     const span = (a, t0, t1) => clamp01((p - t0) / (t1 - t0));
-    const rise = (r, k) => {                      // a group's window, each member starting a little after the last
-      const len = (r[1] - r[0]) * (1 - T.stagger), start = r[0] + (r[1] - r[0] - len) * k;
+    const rise = (r, k, stagger = T.stagger) => { // a group's window, each member starting a little after the last
+      const len = (r[1] - r[0]) * (1 - stagger), start = r[0] + (r[1] - r[0] - len) * k;
       return [start, start + len];
     };
-    const shownOf = (inR, outR, k, kOut) => {
-      const a = rise(inR, k), b = rise(outR, kOut);
+    const shownOf = (inR, outR, k, kOut, inStagger) => {
+      const a = rise(inR, k, inStagger), b = rise(outR, kOut);
       return easeOut(span(0, a[0], a[1])) * (1 - easeIn(span(0, b[0], b[1])));
     };
     const popOf = (inR, outR, k, kOut) => {       // 0 … 1, overshooting as it arrives, swelling a touch as it goes
@@ -194,7 +228,7 @@ export class Reef {
     };
     const doc = [0, 0, ...this.spec.doc];
     if (T.backgroundIn === 'rd') {
-      const e = smooth(span(0, ...T.background)) * (1 - smooth(span(0, ...T.backgroundOut)));
+      const e = (U ? 1 : smooth(span(0, ...T.background))) * (1 - smooth(span(0, ...T.backgroundOut)));
       this.place(this.background, doc, 1, W, H);
       this.background.visible = e > 0;
       this.background.material.uniforms.uReveal.value = 1 - 1.05 * e;
@@ -203,6 +237,7 @@ export class Reef {
     for (const L of this.layers) {
       const inR = L.group === 'first' ? T.first : T.rest, outR = L.group === 'first' ? T.firstOut : T.restOut;
       if (T.enter === 'pop') this.pop(L.mesh, L.bbox, popOf(inR, outR, L.k, 1 - L.k), W, H);
+      else if (T.frontFirst) this.place(L.mesh, L.bbox, shownOf(T.frontFirst, outR, (n - 1 - L.index) / Math.max(1, n - 1), 1 - L.k, T.frontStagger), W, H);
       else this.place(L.mesh, L.bbox, shownOf(inR, outR, L.k, 1 - L.k), W, H);      // going back: the front ones first
       if (T.drift) L.mesh.position.x -= T.drift * W * (L.index + 1) / n * (p - 0.5);
       const u = L.mesh.material.uniforms; u.uTime.value = time; u.uStir.value = stir;

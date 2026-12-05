@@ -1,0 +1,28 @@
+{
+  "about": "How the moths are put together from their sheet of parts. Edit with tools/moth-editor.html (or by hand); tools/make_moth.py and the editor's Build both read it. See make_moth.py for what each field means.",
+  "designs": [
+    {
+      "name": "pink", "sheet": "art/MOTHS_PARTS.png", "mirror": false, "centre": 1035,
+      "body": {"scale": 0.77, "about": [1035, 370], "parts": ["head", "thorax", "hindwing", "abdomen"]},
+      "parts": [
+        {"name": "abdomen", "piece": 9, "pieceR": null, "turn": 0, "scale": 0.818, "pivot": [1035.5, 704.5], "to": [1036.1, 577.8], "wing": false},
+        {"name": "hindwing", "piece": 7, "pieceR": 8, "turn": 13, "scale": 1, "pivot": [468.7, 436.9], "to": [967.8, 456.3], "wing": true},
+        {"name": "head", "piece": 10, "pieceR": null, "turn": 0, "scale": 1, "pivot": null, "to": [-0.5, -817.9], "wing": false},
+        {"name": "thorax", "piece": 4, "pieceR": null, "turn": 0, "scale": 0.779, "pivot": null, "to": [0, 0], "wing": false},
+        {"name": "forewing", "piece": 5, "pieceR": 6, "turn": -35, "scale": 1, "pivot": [885, 300], "to": [1002.2, 347.2], "wing": true}
+      ]
+    },
+    {
+      "name": "coral", "sheet": "art/MOTHS_PARTS.png", "mirror": false, "centre": 1031,
+      "body": {"scale": 0.71, "about": [1031, 1360], "parts": ["abdomen", "head", "palp", "thorax"]},
+      "parts": [
+        {"name": "abdomen", "piece": 18, "pieceR": null, "turn": 0, "scale": 0.883, "pivot": null, "to": [-0.3, -127.5], "wing": false},
+        {"name": "head", "piece": 10, "pieceR": null, "turn": 0, "scale": 1, "pivot": null, "to": [0, 84], "wing": false},
+        {"name": "thorax", "piece": 15, "pieceR": null, "turn": 0, "scale": 1, "pivot": null, "to": [0, 0], "wing": false},
+        {"name": "hindwing", "piece": 16, "pieceR": 17, "turn": -30, "scale": 1, "pivot": [885, 1530], "to": [1003.6, 1415.2], "wing": true},
+        {"name": "palp", "piece": 11, "pieceR": 12, "turn": 0, "scale": 1, "pivot": null, "to": [-19.3, 122.5], "wing": false},
+        {"name": "forewing", "piece": 13, "pieceR": 14, "turn": -30, "scale": 0.914, "pivot": [833.6, 1205.4], "to": [965.6, 1293.1], "wing": true}
+      ]
+    }
+  ]
+}

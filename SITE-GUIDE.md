@@ -64,7 +64,7 @@ Opening a section slides the pattern rows away, row by row, and the strip turns 
 
 | Section | What it holds |
 |---|---|
-| **Explore** | Five exploration cards in a sideways-scrolling row, in this order: 01 Perforation, 02 Metamorphosis, 03 Flux, 04 Emergence, 05 Confluence. Each opens its own page. |
+| **Explore** | Five exploration cards in a sideways-scrolling row, in this order: 01 Perforation, 02 Emergence, 03 Metamorphosis, 04 Confluence, 05 Flux. Each opens its own page. |
 | **Structure** | Structure & Process: a large image carousel with a text column. Visualisations, the pattern study, the growth video, and fabrication photographs. |
 | **Events** | Walk-throughs, performances and readings (dates, places, registration links). The current entries are placeholders. |
 | **Credits** | The team, grouped by role; links (Instagram, Anant University, India Art Biennale); and the two logos. The logos can be placed anywhere on the page in the layout editor. |
@@ -151,22 +151,7 @@ A plate of square modules grouped into blocks, each with its own density.
   - Outline blocks are silent.
 - **Postcard.** The plate, re-rendered at print size.
 
-### 02 Metamorphosis
-
-Scrolling turns a column like a screw. After two turns it locks, and the pattern grows off its arms until it fills the screen. The view then pulls back to find the same pattern on a coral, a fish and a termite mound, and returns to the column.
-- **The look.** It is styled like a risograph: a near-white background, and the text inside is serif italic in misregistered pink and blue layers.
-- **Textures.** The transition textures use the same pink and blue palette. The columns wear their own image textures.
-
-### 03 Flux
-
-A 3D model of the four columns (three.js), on a dark grey sky and a slightly darker ground.
-- **Textures.** Each column is textured from its own atlas in `assets/tex/atlas/`, so a whole side of a column can be painted at once. `tools/make_atlas.py` makes the atlases and their guides.
-- **Flipping.** A tap or click (or the space bar) turns the structure upside down.
-  - **Upside down:** the columns come apart, quickly and scattered, and float. A passage on Babur's exile appears.
-  - **Upright again:** the rows reassemble and snap into place, and an arrow invites you to scroll down to a passage on Humayun's return.
-- **Postcard.** Always rendered 3:2.
-
-### 04 Emergence
+### 02 Emergence
 
 The sketch from the separate *emergence 2* project, included whole: three.js, its own scripts in `assets/`, pictures and sounds in `data/`, a level editor at `editor.html`, and its own `README.md`. It is a 4:3 card with its own Back.
 
@@ -179,7 +164,13 @@ The sequence:
 
 **About** opens the Emergence text on the right. If the sketch is updated in its own folder and copied over again, keep the About block in `index.html`.
 
-### 05 Confluence
+### 03 Metamorphosis
+
+Scrolling turns a column like a screw. After two turns it locks, and the pattern grows off its arms until it fills the screen. The view then pulls back to find the same pattern on a coral, a fish and a termite mound, and returns to the column.
+- **The look.** It is styled like a risograph: a near-white background, and the text inside is serif italic in misregistered pink and blue layers.
+- **Textures.** The transition textures use the same pink and blue palette. The columns wear their own image textures.
+
+### 04 Confluence
 
 A sheet cut with a reaction–diffusion pattern. Peel its strands away and a 3D diorama of Delhi shows through the holes.
 
@@ -205,6 +196,15 @@ A sheet cut with a reaction–diffusion pattern. Peel its strands away and a 3D 
 **Peel settings** are at the top of `peel.js`: `STICK`, `SLIP`, `SETTLE`, `FALL`, `KEEP`, `KEEP_CELLS`, `GRAB`, `MIN_DOWN`, `NUDGE`. The zoom limit is `MAX_ZOOM` in `index.html`.
 
 ---
+
+### 05 Flux
+
+A 3D model of the four columns (three.js), on a dark grey sky and a slightly darker ground.
+- **Textures.** Each column is textured from its own atlas in `assets/tex/atlas/`, so a whole side of a column can be painted at once. `tools/make_atlas.py` makes the atlases and their guides.
+- **Flipping.** A tap or click (or the space bar) turns the structure upside down.
+  - **Upside down:** the columns come apart, quickly and scattered, and float. A passage on Babur's exile appears.
+  - **Upright again:** the rows reassemble and snap into place, and an arrow invites you to scroll down to a passage on Humayun's return.
+- **Postcard.** Always rendered 3:2.
 
 ## 5. Working on the site
 

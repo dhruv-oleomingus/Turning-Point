@@ -860,7 +860,7 @@
           "h": 6.61,
           "sel": ".panel.is-cards .htrack > .card",
           "num": "01",
-          "ttl": "Confluence",
+          "ttl": "Perforation",
           "numSize": 0.53,
           "ttlSize": 0.4,
           "id": "eshhd"
@@ -874,7 +874,7 @@
           "h": 6.61,
           "sel": "",
           "num": "02",
-          "ttl": "Metamorphosis",
+          "ttl": "Emergence",
           "numSize": 0.53,
           "ttlSize": 0.4,
           "id": "etxax"
@@ -888,7 +888,7 @@
           "h": 6.61,
           "sel": "",
           "num": "03",
-          "ttl": "Flux",
+          "ttl": "Metamorphosis",
           "numSize": 0.53,
           "ttlSize": 0.4,
           "id": "eutam"
@@ -902,7 +902,7 @@
           "h": 6.61,
           "sel": "",
           "num": "04",
-          "ttl": "Emergence",
+          "ttl": "Confluence",
           "numSize": 0.53,
           "ttlSize": 0.41,
           "id": "ev8cb"
@@ -916,7 +916,7 @@
           "h": 6.61,
           "sel": "",
           "num": "05",
-          "ttl": "Perforation",
+          "ttl": "Flux",
           "numSize": 0.53,
           "ttlSize": 0.42,
           "id": "ewpzf"

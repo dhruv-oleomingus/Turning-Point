@@ -3,22 +3,30 @@
 
     python3 tools/make_moth.py          (needs numpy, scipy, pillow)
 
-DESIGNS below lists the moths. Each is a sheet of its parts, taken apart, on transparency (art/...): the
-antennae, palps, head, thorax, abdomen, legs and four wings. A sheet can be only the left half (mirror: True,
-the body cut along its middle at the sheet's right edge); its right half is then its mirror image. art/ also
-holds each moth whole, as a reference for the look (MOTH_PASTEL.png, MOTH_CORAL.png).
+The moths are laid out in art/moth_layout.json (most easily with tools/moth-editor.html, served like the site:
+http://127.0.0.1:5500/explorations/metamorphosis/tools/moth-editor.html; its Build writes data/moth/ itself, the
+same as this script). Each design is drawn from a sheet of parts, taken apart, on transparency (art/...; the two
+moths share one sheet, art/MOTHS_PARTS.png): the antennae, palps, head, thorax, abdomen, legs and four wings. A
+sheet can be only the left half (mirror: true, the body cut along its middle at the sheet's right edge); its right
+half is then its mirror image. art/MOTHS.png shows the moths whole, as a reference. The wings on the sheet are
+folded back as at rest; the layout turns them out, as in flight.
 
 It writes to data/moth/:
   moths.webp, moths-lo.webp   all the parts of all the designs, packed (desktop, phones)
   moths.json                  for each design: each part, where it is in the picture (uv), where it sits on the
                               moth (box, in the moth's width: x right, y up, the body's centre at 0), whether
-                              it is a wing (it flaps about its hinge: where it joins the body) and the order
+                              it is a wing (it flaps about its hinge, hinge and hingeY: where it joins the
+                              body) and the order
                               they are drawn in (back to front)
 
-A part: name, piece (the sheet's pieces counted top to bottom, then left to right, as the script finds them),
-turn (degrees, about pivot; + turns it anticlockwise as you look at the sheet), pivot (sheet px: for a wing,
-where it joins the body), to (sheet px: where the pivot goes), kind (wing-l, wing-r: flaps; None: still).
-A part with no pivot is only moved, by `to` as (dx, dy).
+A part (in moth_layout.json, back to front): name; piece (the sheet's pieces counted top to bottom, then left to
+right, as the script finds them); pieceR (the right-hand piece of a pair: the part is then mirrored about the
+design's centre, as name-l and name-r; null: a single part); turn (degrees, about pivot; + turns it anticlockwise
+as you look at the sheet); pivot (sheet px: for a wing, where it joins the body); to (sheet px: where the pivot
+goes); scale (its size, about the pivot; 1: as on the sheet); wing (true: it flaps about its hinge; a part named
+hind... flaps less). A part with no pivot is only moved, by `to` as (dx, dy) (and scaled about its middle).
+body (optional): the parts named in it (head, thorax, abdomen, antennae, palps) scaled by `scale` about `about`
+(sheet px: the thorax's middle), after they are placed: the body smaller, the wings as they are.
 """
 import json, os
 import numpy as np
@@ -31,42 +39,31 @@ WIDTH = 1250          # each moth's width in the packed picture, px
 PAD = 6               # empty pixels around each packed part
 TRIM = 1              # pixels taken off each part's edge (no light fringe)
 
-def mirror(parts, centre):   # the right side's parts from the left's: (name, piece_l, piece_r, turn, pivot, to, kind)
+def mirror(parts, centre):   # the right side's parts from the left's: (name, piece_l, piece_r, turn, pivot, to, kind, scale)
     out = []
-    for name, pl, pr, turn, pivot, to, kind in parts:
-        if pr is None: out.append((name, pl, turn, pivot, to, kind)); continue
-        out.append((name + '-l', pl, turn, pivot, to, kind and kind + '-l'))
+    for name, pl, pr, turn, pivot, to, kind, scale in parts:
+        if pr is None: out.append((name, pl, turn, pivot, to, kind, scale)); continue
+        out.append((name + '-l', pl, turn, pivot, to, kind and kind + '-l', scale))
         mp = pivot and (2 * centre - pivot[0], pivot[1])
         mt = (2 * centre - to[0], to[1]) if pivot else (-to[0], to[1])
-        out.append((name + '-r', pr, -turn, mp, mt, kind and kind + '-r'))
+        out.append((name + '-r', pr, -turn, mp, mt, kind and kind + '-r', scale))
     return out
 
-DESIGNS = {
-    'pastel': dict(
-        sheet='art/MOTH_PASTEL_PARTS.png', mirror=False, centre=1277,
-        # back to front: legs, hindwings, abdomen, head, thorax, palps, forewings
-        parts=mirror([
-            ('leg-front', 8, 7, 0, None, (67, 0), None),
-            ('leg-mid', 9, 10, 0, None, (217, -90), None),
-            ('leg-hind', 14, 15, 0, None, (93, -120), None),
-            ('hindwing', 12, 13, 0, (815, 975), (1175, 830), 'wing'),
-            ('abdomen', 11, None, 0, None, (0, -75), None),
-            ('head', 1, None, 0, None, (0, 75), None),
-            ('thorax', 6, None, 0, None, (0, 0), None),
-            ('palp', 4, 5, 0, None, (80, 10), None),
-            ('forewing', 3, 2, 25, (840, 800), (1160, 700), 'wing'),
-        ], 1277)),
-    'coral': dict(
-        sheet='art/MOTH_CORAL_PARTS_HALF.png', mirror=True, centre=1816,
-        parts=mirror([
-            ('hindwing', 9, 10, 0, (1631, 900), (1705, 790), 'wing'),
-            ('abdomen', 8, None, 0, None, (0, -30), None),
-            ('thorax', 5, None, 0, None, (0, 0), None),
-            ('forewing', 3, 4, 0, (1570, 620), (1650, 560), 'wing'),
-            ('antenna', 1, 2, 0, None, (38, 30), None),
-            ('palp', 6, 7, 0, None, (70, 0), None),
-        ], 1816)),
-}
+LAYOUT = 'art/moth_layout.json'   # the moths' layout: edit it with tools/moth-editor.html
+
+def load_designs():
+    L = json.load(open(os.path.join(HERE, LAYOUT)))
+    out = []
+    for D in L['designs']:
+        parts = [(P['name'], P['piece'], P.get('pieceR'), P.get('turn') or 0, tuple(P['pivot']) if P.get('pivot') else None,
+                  tuple(P['to']), 'wing' if P.get('wing') else None, P.get('scale') or 1) for P in D['parts']]
+        B = D.get('body')
+        out.append((D['name'], dict(sheet=D['sheet'], mirror=bool(D.get('mirror')), centre=D['centre'],
+                                    parts=mirror(parts, D['centre']),
+                                    body=B and dict(scale=B['scale'], about=tuple(B['about']), parts=set(B['parts'])))))
+    return out
+
+DESIGNS = load_designs()
 
 def pieces(sheet, mirror_half):
     im = Image.open(os.path.join(HERE, sheet)).convert('RGBA')
@@ -99,17 +96,24 @@ def turned(img, origin, turn, pivot):
     return canvas.crop((x0, y0, x1, y1)), (pivot[0] - R + x0, pivot[1] - R + y0)
 
 designs = []
-for key, D in DESIGNS.items():
+for key, D in DESIGNS:
     cut, n = pieces(D['sheet'], D['mirror'])
     parts = []
-    for name, piece, turn, pivot, to, kind in D['parts']:
+    for name, piece, turn, pivot, to, kind, scale in D['parts']:
         img, (x, y) = cut(piece)
-        if pivot:
+        if pivot:                                                # turned and scaled about the pivot, which goes to `to`
             img, (x, y) = turned(img, (x, y), turn, pivot)
-            x, y = x + to[0] - pivot[0], y + to[1] - pivot[1]
-            hinge = to[0]
-        else:
-            x, y = x + to[0], y + to[1]; hinge = None
+            x, y = to[0] + (x - pivot[0]) * scale, to[1] + (y - pivot[1]) * scale
+            hinge = to
+        else:                                                    # scaled about its middle, moved by `to`
+            mx, my = x + img.width / 2, y + img.height / 2
+            x, y = mx + (x - mx) * scale + to[0], my + (y - my) * scale + to[1]; hinge = None
+        f = scale
+        B = D.get('body')
+        if B and name.rsplit('-', 1)[0] in B['parts']:          # the body, smaller, drawn in towards the thorax
+            k, (ax, ay) = B['scale'], B['about']
+            x, y, f = ax + (x - ax) * k, ay + (y - ay) * k, f * k
+        if f != 1: img = img.resize((max(1, round(img.width * f)), max(1, round(img.height * f))), Image.LANCZOS)
         parts.append(dict(name=name, kind=kind, img=img, box=[x, y, x + img.width, y + img.height], hinge=hinge))
     X0 = min(p['box'][0] for p in parts); X1 = max(p['box'][2] for p in parts)
     Y0 = min(p['box'][1] for p in parts); Y1 = max(p['box'][3] for p in parts)
@@ -146,7 +150,8 @@ for d in designs:
              'box': [(bx0 - d['cx']) / d['Wm'], (d['cy'] - by1) / d['Wm'], (bx1 - d['cx']) / d['Wm'], (d['cy'] - by0) / d['Wm']]}
         if p['kind']:
             e['wing'] = -1 if p['kind'].endswith('-l') else 1
-            e['hinge'] = (p['hinge'] - d['cx']) / d['Wm']
+            e['hinge'] = (p['hinge'][0] - d['cx']) / d['Wm']
+            e['hingeY'] = (d['cy'] - p['hinge'][1]) / d['Wm']
         entry['parts'].append(e)
     spec['designs'].append(entry)
     print(f"{d['key']}: {len(d['parts'])} parts ({d['pieces']} pieces on the sheet), {d['Wm']} sheet px wide")

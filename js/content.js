@@ -45,24 +45,6 @@ window.SITE = {
         {
           "type": "project",
           "index": "02",
-          "title": "Metamorphosis",
-          "text": "Scroll to turn the column like a screw. After two turns it locks, and the pattern grows off its arms until it fills the screen — then the view pulls back to find the same pattern on a coral, a fish, a termite mound, and returns to the column.",
-          "href": "explorations/metamorphosis/index.html",
-          "thumb": "assets/img/explore/metamorphosis.jpg",
-          "status": "Prototype"
-        },
-        {
-          "type": "project",
-          "index": "03",
-          "title": "Flux",
-          "text": "Placeholder — a short description of Flux: its question, and what the visitor does.",
-          "href": "explorations/flux/index.html",
-          "thumb": "assets/img/explore/flux.jpg",
-          "status": "In progress"
-        },
-        {
-          "type": "project",
-          "index": "04",
           "title": "Emergence",
           "text": "This sketch examines the idea of emergence through simple acts of rupture where a structure starts from a nucleus and disperses into unforeseen trajectories.",
           "href": "explorations/emergence/index.html",
@@ -71,11 +53,29 @@ window.SITE = {
         },
         {
           "type": "project",
-          "index": "05",
+          "index": "03",
+          "title": "Metamorphosis",
+          "text": "Scroll to turn the column like a screw. After two turns it locks, and the pattern grows off its arms until it fills the screen — then the view pulls back to find the same pattern on a coral, a fish, a termite mound, and returns to the column.",
+          "href": "explorations/metamorphosis/index.html",
+          "thumb": "assets/img/explore/metamorphosis.jpg",
+          "status": "Prototype"
+        },
+        {
+          "type": "project",
+          "index": "04",
           "title": "Confluence",
           "text": "This piece examines the surface of our structure. By peeling away the pattern from the steel, it turns the shell of the monument into a porous and negotiated space.",
           "href": "explorations/confluence/index.html",
           "thumb": "assets/img/explore/confluence.jpg",
+          "status": "In progress"
+        },
+        {
+          "type": "project",
+          "index": "05",
+          "title": "Flux",
+          "text": "Placeholder — a short description of Flux: its question, and what the visitor does.",
+          "href": "explorations/flux/index.html",
+          "thumb": "assets/img/explore/flux.jpg",
           "status": "In progress"
         }
       ],

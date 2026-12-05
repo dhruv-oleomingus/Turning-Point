@@ -1,0 +1,956 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moth editor — Metamorphosis</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<!-- Lays out the moths: which piece of the sheet of parts (art/MOTHS_PARTS.png) is which part, where each sits, how
+     it is turned, what is drawn in front of what, how small the body is, and where the wings join it. It reads and
+     writes art/moth_layout.json, the same file tools/make_moth.py reads; "Build for site" also writes data/moth/
+     (moths.webp, moths-lo.webp, moths.json) the way make_moth.py does, so the site picks the changes up at once.
+     Open it through Live Server: http://127.0.0.1:5500/explorations/metamorphosis/tools/moth-editor.html
+     (writing into the folder needs Chrome or Edge; elsewhere the files are downloaded instead). -->
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+<style>
+  :root { --ink: #2a2622; --mute: #7a736b; --line: #e2ddd4; --paper: #fbfaf6; --panel: #f4f1ec; --red: #c8442f; --sel: #1f6feb; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font: 13px/1.4 Roboto, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--panel); }
+  body { display: grid; grid-template-columns: 290px 1fr 300px; grid-template-rows: auto 1fr; height: 100vh; overflow: hidden; }
+  header { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: #fff; flex-wrap: wrap; }
+  header h1 { font-size: 14px; margin: 0 10px 0 0; font-weight: 600; }
+  .tabs { display: flex; gap: 3px; }
+  .tabs button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  button, select, input { font: inherit; color: inherit; }
+  button { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; cursor: pointer; white-space: nowrap; }
+  button:hover:not(:disabled) { border-color: #b9b0a3; }
+  button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  button:disabled { opacity: .4; cursor: default; }
+  .spacer { flex: 1; }
+  #status { color: var(--mute); max-width: 460px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-right: 6px; }
+  #status.err { color: var(--red); }
+  #status.dirty::before { content: "● "; color: var(--red); }
+  aside { overflow: auto; padding: 10px 12px 40px; border-right: 1px solid var(--line); }
+  aside#right { border-right: 0; border-left: 1px solid var(--line); }
+  h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); margin: 18px 0 6px; font-weight: 600; }
+  h2:first-child { margin-top: 2px; }
+  h2 small { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 11px; }
+  main { position: relative; overflow: hidden; background: var(--paper); }
+  #view { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  #help { position: absolute; left: 10px; right: 10px; bottom: 8px; color: var(--mute); font-size: 11.5px; pointer-events: none; }
+  #help span { background: rgba(255,255,255,.78); padding: 3px 8px; border-radius: 6px; line-height: 2; }
+  #loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--mute); padding: 40px; text-align: center; background: var(--paper); }
+  .parts { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  .parts li { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-top: 1px solid var(--line); cursor: pointer; user-select: none; }
+  .parts li:first-child { border-top: 0; }
+  .parts li:hover { background: #faf8f4; }
+  .parts li.on { background: #e8f0ff; }
+  .parts .nm { flex: 1; font-weight: 500; }
+  .parts .pc { color: var(--mute); font-variant-numeric: tabular-nums; font-size: 12px; }
+  .tag { font-size: 10px; padding: 1px 5px; border-radius: 4px; background: #eee; color: #555; }
+  .tag.w { background: #fde7e2; color: #a33b28; }
+  .tag.b { background: #e6efe1; color: #3f6a2c; }
+  .tag.m { background: #e8eefc; color: #3256a8; }
+  .row { display: flex; align-items: center; gap: 6px; margin: 5px 0; }
+  .row > label:first-child { width: 74px; color: var(--mute); flex: none; }
+  .row input[type=number], .row input[type=text] { width: 100%; min-width: 0; padding: 3px 6px; border: 1px solid var(--line); border-radius: 5px; background: #fff; }
+  .row input[type=range] { flex: 1; min-width: 0; }
+  .row output { width: 46px; text-align: right; font-variant-numeric: tabular-nums; color: var(--mute); flex: none; }
+  .row .unit { color: var(--mute); flex: none; }
+  .row label.check { display: flex; align-items: center; gap: 5px; width: auto; color: var(--ink); }
+  .row select { flex: 1; padding: 3px 4px; border: 1px solid var(--line); border-radius: 5px; background: #fff; }
+  .note { color: var(--mute); font-size: 11.5px; margin: 6px 0; }
+  .note.warn { color: var(--red); }
+  .btns { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+  .btns button { padding: 3px 8px; }
+  #sheet { width: 100%; border: 1px solid var(--line); border-radius: 8px; display: block; cursor: pointer;
+           background: repeating-conic-gradient(#ececec 0 25%, #fff 0 50%) 0 0 / 10px 10px; }
+  kbd { font: 10.5px ui-monospace, Menlo, monospace; background: #fff; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; }
+  .empty { color: var(--mute); padding: 4px 0; margin: 0; }
+  code { font: 11.5px ui-monospace, Menlo, monospace; background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 1px 4px; user-select: all; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Moth editor</h1>
+  <div class="tabs" id="tabs"></div>
+  <button id="dupDesign" title="Copy this design as a new one">Duplicate</button>
+  <button id="delDesign" title="Remove this design">Delete</button>
+  <span class="spacer"></span>
+  <span id="status"></span>
+  <button id="undo" title="Undo (⌘Z / Ctrl+Z)">Undo</button>
+  <button id="redo" title="Redo (⇧⌘Z / Ctrl+Y)">Redo</button>
+  <button id="reloadSheet" title="Read the sheet of parts again (after repainting it)">Reload sheet</button>
+  <button id="save" title="Write art/moth_layout.json (⌘S)">Save layout</button>
+  <button id="build" class="primary" title="Save the layout and write data/moth/ (moths.webp, moths-lo.webp, moths.json) for the site">Build for site</button>
+</header>
+
+<aside id="left">
+  <h2>Parts <small>— back to front</small></h2>
+  <ul class="parts" id="parts"></ul>
+  <div class="btns">
+    <button id="addPart" title="A new part (then click its piece on the sheet)">+ Part</button>
+    <button id="upPart" title="Draw it earlier: further back">▲ Back</button>
+    <button id="downPart" title="Draw it later: further forward">▼ Front</button>
+    <button id="delPart">Remove</button>
+  </div>
+  <h2>Selected part</h2>
+  <div id="inspector"></div>
+</aside>
+
+<main>
+  <canvas id="view"></canvas>
+  <div id="help"><span>Drag a part to move it · drag a corner ▫ (or <kbd>⌥</kbd>-drag) to scale it · <kbd>⇧</kbd>-drag to turn it about its pivot ◎ · drag ◎ to move the pivot · <kbd>-</kbd> <kbd>=</kbd> scale 1% · arrows nudge (<kbd>⇧</kbd> ×10) · <kbd>[</kbd> <kbd>]</kbd> turn 1° · wheel to zoom · drag empty space to pan · <kbd>0</kbd> fit · <kbd>F</kbd> flap · <kbd>⌘Z</kbd> undo</span></div>
+  <div id="loading">Loading…</div>
+</main>
+
+<aside id="right">
+  <h2>Sheet of parts</h2>
+  <canvas id="sheet"></canvas>
+  <p class="note">Click a piece to use it for the selected part (or, with nothing selected, to find the part that uses it). <kbd>⇧</kbd>-click: its right-hand piece, which makes the part a mirrored pair; <kbd>⌥</kbd>/<kbd>Alt</kbd>-click: single again.</p>
+  <h2>Design</h2>
+  <div id="designBox"></div>
+  <h2>Body</h2>
+  <div id="bodyBox"></div>
+  <h2>Flap preview</h2>
+  <div id="flapBox"></div>
+  <h2>View</h2>
+  <div id="viewBox"></div>
+</aside>
+
+<script type="module">
+const ROOT = '..';                                   // the metamorphosis folder, seen from tools/
+const LAYOUT = 'art/moth_layout.json';
+const WIDTH = 1250, PAD = 6, TRIM = 1, AW = 2048;    // as in tools/make_moth.py
+const MIN_PIECE = 1500, ALPHA_CUT = 20;              // a piece: more than this many pixels more opaque than this
+
+const $ = (id) => document.getElementById(id);
+const r1 = (v) => Math.round(v * 10) / 10;
+const deg = (a) => a * 180 / Math.PI;
+
+// ---- the site's flap settings (src/moths.js), as the preview's starting point ----
+let SITE = { sweep: 0.55, tuck: 0.035, closed: 0.8, flap: [0.7, 1.2], depth: [0.65, 1.0] };
+try { SITE = (await import('../src/moths.js')).MOTHS; } catch (e) { console.warn('moth editor: could not read src/moths.js; using defaults', e); }
+const F = { play: false, pose: 0, clock: 0, beats: +((SITE.flap[0] + SITE.flap[1]) / 2).toFixed(2), sweep: SITE.sweep, tuck: SITE.tuck, closed: SITE.closed, depth: SITE.depth[1] };
+const V = { s: 0.5, ox: 0, oy: 0, bg: 'paper', guides: true, dim: false };
+
+let layout = null, di = 0, sel = null, drag = null, spaceDown = false, lastE = [];
+let hist = [], fut = [], savedJSON = '', dirHandle = null;
+const sheets = new Map();
+
+// ---- status ----
+function status(msg, kind) {
+  const s = $('status'); s.textContent = msg; s.title = msg;
+  s.className = kind === 'err' ? 'err' : (isDirty() && kind !== 'clean' ? 'dirty' : '');
+}
+const isDirty = () => layout && JSON.stringify(layout) !== savedJSON;
+
+// ---- the sheet: its pieces, found as make_moth.py finds them (4-connected, alpha > 20, > 1500 px, top to bottom then left to right) ----
+function newCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+function loadImage(url) {
+  return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('could not load ' + url)); i.src = url; });
+}
+const sheetKey = (D) => D.sheet + (D.mirror ? '|mirror' : '');
+const sheetOf = (D) => sheets.get(sheetKey(D));
+
+function cutSheet(img, mirror) {
+  const W = mirror ? img.width * 2 : img.width, H = img.height;
+  const c = newCanvas(W, H), g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(img, 0, 0);
+  if (mirror) { g.save(); g.translate(W, 0); g.scale(-1, 1); g.drawImage(img, 0, 0); g.restore(); }
+  const data = g.getImageData(0, 0, W, H).data;
+  const N = W * H, lab = new Int32Array(N), parent = new Int32Array(N + 1);
+  const find = (a) => { while (parent[a] !== a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; };
+  let next = 1;
+  for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
+    if (data[i * 4 + 3] <= ALPHA_CUT) continue;
+    const up = y ? lab[i - W] : 0, left = x ? lab[i - 1] : 0;
+    if (!up && !left) { lab[i] = next; parent[next] = next; next++; }
+    else if (up && left) {
+      const a = find(up), b = find(left);
+      if (a !== b) { if (a < b) parent[b] = a; else parent[a] = b; }
+      lab[i] = a < b ? a : b;
+    } else lab[i] = up || left;
+  }
+  const cnt = new Int32Array(next), x0 = new Int32Array(next).fill(W), y0 = new Int32Array(next).fill(H),
+        x1 = new Int32Array(next).fill(-1), y1 = new Int32Array(next).fill(-1);
+  for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
+    if (!lab[i]) continue;
+    const r = find(lab[i]); lab[i] = r; cnt[r]++;
+    if (x < x0[r]) x0[r] = x; if (x > x1[r]) x1[r] = x; if (y < y0[r]) y0[r] = y; if (y > y1[r]) y1[r] = y;
+  }
+  const roots = [];
+  for (let r = 1; r < next; r++) if (parent[r] === r && cnt[r] > MIN_PIECE) roots.push(r);
+  roots.sort((a, b) => y0[a] - y0[b] || x0[a] - x0[b]);
+  const pieces = roots.map((r, k) => {
+    const px = x0[r], py = y0[r], w = x1[r] - px + 1, h = y1[r] - py + 1;
+    const pc = newCanvas(w, h), pg = pc.getContext('2d'), im = pg.createImageData(w, h), o = im.data;
+    let a = new Uint8ClampedArray(w * h);
+    for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) {
+      const i = (py + yy) * W + px + xx, j = yy * w + xx;
+      o[j * 4] = data[i * 4]; o[j * 4 + 1] = data[i * 4 + 1]; o[j * 4 + 2] = data[i * 4 + 2];
+      a[j] = lab[i] === r ? data[i * 4 + 3] : 0;
+    }
+    if (TRIM) a = blur(minFilter(a, w, h, TRIM), w, h);      // no light fringe (as make_moth.py)
+    for (let j = 0; j < w * h; j++) o[j * 4 + 3] = a[j];
+    pg.putImageData(im, 0, 0);
+    return { n: k + 1, x: px, y: py, w, h, canvas: pc, alpha: a };
+  });
+  const thumb = newCanvas(Math.min(W, 900), Math.round(H * Math.min(W, 900) / W));
+  thumb.getContext('2d').drawImage(c, 0, 0, thumb.width, thumb.height);
+  return { W, H, pieces, thumb };
+}
+function minFilter(a, w, h, r) {
+  const t = new Uint8ClampedArray(w * h), o = new Uint8ClampedArray(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let m = 255; for (let d = -r; d <= r; d++) { const v = a[y * w + Math.min(w - 1, Math.max(0, x + d))]; if (v < m) m = v; } t[y * w + x] = m;
+  }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let m = 255; for (let d = -r; d <= r; d++) { const v = t[Math.min(h - 1, Math.max(0, y + d)) * w + x]; if (v < m) m = v; } o[y * w + x] = m;
+  }
+  return o;
+}
+function blur(a, w, h) {        // gaussian, sigma 0.6 (PIL's GaussianBlur(0.6))
+  const e = Math.exp(-1 / (2 * 0.36)), k0 = 1 / (1 + 2 * e), k1 = e / (1 + 2 * e);
+  const t = new Float32Array(w * h), o = new Uint8ClampedArray(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x; t[i] = a[i] * k0 + (a[y * w + Math.max(0, x - 1)] + a[y * w + Math.min(w - 1, x + 1)]) * k1;
+  }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x; o[i] = Math.round(t[i] * k0 + (t[Math.max(0, y - 1) * w + x] + t[Math.min(h - 1, y + 1) * w + x]) * k1);
+  }
+  return o;
+}
+async function loadSheets(fresh) {
+  for (const D of layout.designs) {
+    const key = sheetKey(D);
+    if (!fresh && sheets.has(key)) continue;
+    status(`Reading ${D.sheet}…`);
+    sheets.set(key, cutSheet(await loadImage(`${ROOT}/${D.sheet}?t=${Date.now()}`), D.mirror));
+  }
+  status(isDirty() ? 'Unsaved changes' : 'Ready');
+}
+
+// ---- the layout ----
+function normalize(L) {
+  for (const D of L.designs) {
+    D.mirror = !!D.mirror; if (D.body === undefined) D.body = null;
+    for (const P of D.parts) { P.pieceR ??= null; P.turn ??= 0; P.scale ??= 1; P.pivot ??= null; P.wing = !!P.wing; }
+  }
+  return L;
+}
+const cur = () => layout.designs[di];
+
+// each part as drawn (a pair: name-l, then its mirror image name-r), as make_moth.py's mirror()
+function expand(D) {
+  const c = D.centre, out = [];
+  D.parts.forEach((P, src) => {
+    const base = { src, base: P.name, wing: P.wing, scale: P.scale, body: !!D.body && D.body.parts.includes(P.name) };
+    const piv = P.pivot && [...P.pivot];
+    if (P.pieceR == null) {
+      out.push({ ...base, name: P.name, mirrored: false, piece: P.piece, turn: P.turn, pivot: piv, to: [...P.to], side: P.wing ? 1 : 0, hind: P.name.startsWith('hind') });
+      return;
+    }
+    out.push({ ...base, name: P.name + '-l', mirrored: false, piece: P.piece, turn: P.turn, pivot: piv, to: [...P.to], side: P.wing ? -1 : 0, hind: P.name.startsWith('hind') });
+    out.push({ ...base, name: P.name + '-r', mirrored: true, piece: P.pieceR, turn: -P.turn,
+               pivot: P.pivot && [2 * c - P.pivot[0], P.pivot[1]],
+               to: P.pivot ? [2 * c - P.to[0], P.to[1]] : [-P.to[0], P.to[1]], side: P.wing ? 1 : 0, hind: P.name.startsWith('hind') });
+  });
+  return out;
+}
+// an edited drawn part, back into its part of the layout (a right-hand one mirrored back)
+function writeBack(D, e) {
+  const P = D.parts[e.src], c = D.centre;
+  P.scale = Math.round(e.scale * 1000) / 1000;
+  if (!e.mirrored) { P.turn = r1(e.turn); P.pivot = e.pivot && e.pivot.map(r1); P.to = e.to.map(r1); }
+  else {
+    P.turn = r1(-e.turn);
+    P.pivot = e.pivot && [r1(2 * c - e.pivot[0]), r1(e.pivot[1])];
+    P.to = e.pivot ? [r1(2 * c - e.to[0]), r1(e.to[1])] : [r1(-e.to[0]), r1(e.to[1])];
+  }
+}
+const clone = (e) => ({ ...e, to: [...e.to], pivot: e.pivot && [...e.pivot] });
+function ensurePivot(e) {        // a part that was only moved gets a pivot at its middle (it stays where it is)
+  if (e.pivot) return;
+  const pc = sheetOf(cur())?.pieces[e.piece - 1]; if (!pc) return;
+  e.pivot = [pc.x + pc.w / 2, pc.y + pc.h / 2];
+  e.to = [e.pivot[0] + e.to[0], e.pivot[1] + e.to[1]];
+}
+function selE() { return sel && expand(cur()).find((e) => e.src === sel.src && e.mirrored === sel.mirrored); }
+
+// sheet px → the moth (sheet px, as laid out): turned and scaled about the pivot and moved (no pivot: scaled about
+// its middle and moved), then, for the body, scaled
+function placeMatrix(D, e) {
+  let m = new DOMMatrix();
+  if (e.body && D.body) { const [ax, ay] = D.body.about, k = D.body.scale; m = m.translate(ax, ay).scale(k).translate(-ax, -ay); }
+  if (e.pivot) return m.translate(e.to[0], e.to[1]).rotate(-e.turn).scale(e.scale).translate(-e.pivot[0], -e.pivot[1]);
+  m = m.translate(e.to[0], e.to[1]);
+  const pc = e.scale !== 1 && sheetOf(D)?.pieces[e.piece - 1];
+  return pc ? m.translate(pc.x + pc.w / 2, pc.y + pc.h / 2).scale(e.scale).translate(-pc.x - pc.w / 2, -pc.y - pc.h / 2) : m;
+}
+// where a part is scaled and turned about, on the sheet: its pivot, or its middle
+function centreOf(e) {
+  if (e.pivot) return { x: e.pivot[0], y: e.pivot[1] };
+  const pc = sheetOf(cur())?.pieces[e.piece - 1];
+  return pc ? { x: pc.x + pc.w / 2, y: pc.y + pc.h / 2 } : null;
+}
+const cornersOf = (pc) => [[pc.x, pc.y], [pc.x + pc.w, pc.y], [pc.x + pc.w, pc.y + pc.h], [pc.x, pc.y + pc.h]];
+// the wing beat, as src/moths.js's shader (in sheet px, y down)
+function flapMatrix(e, Wm) {
+  let close, ph = 0;
+  if (F.play) {
+    ph = F.clock * F.beats * 2 * Math.PI - (e.hind ? 0.5 : 0);
+    const open = 0.5 + 0.5 * Math.cos(ph);
+    close = (1 - open * open * (3 - 2 * open)) * F.depth;
+  } else close = F.pose;
+  let m = new DOMMatrix();
+  if (F.play) m = m.translate(0, -0.004 * F.depth * Math.sin(ph) * Wm);
+  if (e.side && e.pivot && close > 0) {
+    const [hx, hy] = e.to, a = -e.side * F.sweep * close * (e.hind ? 0.45 : 1);
+    m = m.translate(-e.side * F.tuck * close * Wm, 0).translate(hx, hy).rotate(-deg(a)).scale(1 + (F.closed - 1) * close, 1).translate(-hx, -hy);
+  }
+  return m;
+}
+function bounds(D, E, S) {
+  let X0 = Infinity, Y0 = Infinity, X1 = -Infinity, Y1 = -Infinity;
+  for (const e of E) {
+    const pc = S.pieces[e.piece - 1]; if (!pc) continue;
+    const m = placeMatrix(D, e);
+    for (const [x, y] of [[pc.x, pc.y], [pc.x + pc.w, pc.y], [pc.x, pc.y + pc.h], [pc.x + pc.w, pc.y + pc.h]]) {
+      const q = m.transformPoint({ x, y });
+      X0 = Math.min(X0, q.x); X1 = Math.max(X1, q.x); Y0 = Math.min(Y0, q.y); Y1 = Math.max(Y1, q.y);
+    }
+  }
+  if (!isFinite(X0)) { X0 = D.centre - 500; X1 = D.centre + 500; Y0 = 0; Y1 = 600; }
+  return { X0, Y0, X1, Y1, Wm: 2 * Math.max(D.centre - X0, X1 - D.centre) };
+}
+
+// ---- history ----
+function commit() {
+  const s = JSON.stringify(layout); if (hist.at(-1) === s) return;
+  hist.push(s); if (hist.length > 300) hist.shift(); fut = [];
+  status('Unsaved changes'); refreshButtons();
+}
+function restore(s) {
+  layout = JSON.parse(s); di = Math.min(di, layout.designs.length - 1);
+  if (sel && !cur().parts[sel.src]) sel = null;
+  loadSheets().then(refreshAll).catch((e) => status(e.message, 'err'));
+  refreshAll(); status(isDirty() ? 'Unsaved changes' : 'No unsaved changes', isDirty() ? '' : 'clean');
+}
+function undo() { if (hist.length < 2) return; fut.push(hist.pop()); restore(hist.at(-1)); }
+function redo() { if (!fut.length) return; hist.push(fut.pop()); restore(hist.at(-1)); }
+
+// ---- drawing ----
+const cv = $('view'), g = cv.getContext('2d');
+let need = false, lastT = 0;
+function req() { if (!need) { need = true; requestAnimationFrame(frame); } }
+function frame(t) {
+  need = false;
+  if (F.play) { F.clock += Math.min(0.1, (t - (lastT || t)) / 1000); lastT = t; req(); } else lastT = 0;
+  render();
+}
+const screenOf = (p) => ({ x: V.ox + V.s * p.x, y: V.oy + V.s * p.y });
+const toMoth = (p) => ({ x: (p.x - V.ox) / V.s, y: (p.y - V.oy) / V.s });
+let checker = null;
+function render() {
+  const dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  if (V.bg === 'checker') {
+    if (!checker) { const t = newCanvas(16, 16), tg = t.getContext('2d'); tg.fillStyle = '#fff'; tg.fillRect(0, 0, 16, 16); tg.fillStyle = '#e9e9e9'; tg.fillRect(0, 0, 8, 8); tg.fillRect(8, 8, 8, 8); checker = g.createPattern(t, 'repeat'); }
+    g.fillStyle = checker;
+  } else g.fillStyle = { paper: '#fbfaf6', white: '#ffffff', grey: '#8a8a8a', dark: '#1d1b19', green: '#5f7d4e' }[V.bg];
+  g.fillRect(0, 0, cv.width, cv.height);
+  if (!layout) return;
+  const D = cur(), S = sheetOf(D); if (!S) return;
+  const E = expand(D), B = bounds(D, E, S), VM = new DOMMatrix().scale(dpr).translate(V.ox, V.oy).scale(V.s);
+  lastE = E;
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  for (const e of E) {
+    const pc = S.pieces[e.piece - 1]; if (!pc) { e.M = null; continue; }
+    e.M = flapMatrix(e, B.Wm).multiply(placeMatrix(D, e));
+    g.globalAlpha = V.dim && sel && e.src !== sel.src ? 0.3 : 1;
+    g.setTransform(VM.multiply(e.M));
+    g.drawImage(pc.canvas, pc.x, pc.y);
+  }
+  g.globalAlpha = 1;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const darkBg = V.bg === 'dark' || V.bg === 'grey' || V.bg === 'green';
+  if (V.guides) {
+    const cx = screenOf({ x: D.centre, y: 0 }).x;
+    g.save(); g.setLineDash([5, 5]); g.strokeStyle = darkBg ? 'rgba(255,255,255,.35)' : 'rgba(0,0,0,.22)'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(cx + 0.5, 0); g.lineTo(cx + 0.5, h); g.stroke(); g.restore();
+    if (D.body) {   // the point the body is scaled about
+      const q = screenOf({ x: D.body.about[0], y: D.body.about[1] });
+      g.strokeStyle = '#3f8a2c'; g.lineWidth = 1.5; g.beginPath();
+      g.moveTo(q.x - 6, q.y); g.lineTo(q.x + 6, q.y); g.moveTo(q.x, q.y - 6); g.lineTo(q.x, q.y + 6); g.stroke();
+    }
+    for (const e of E) if (e.M && e.side && e.pivot) {   // where each wing joins the body
+      const q = screenOf(e.M.transformPoint({ x: e.pivot[0], y: e.pivot[1] }));
+      g.beginPath(); g.arc(q.x, q.y, 3, 0, 7); g.fillStyle = '#c8442f'; g.fill();
+    }
+  }
+  if (sel) for (const e of E) if (e.src === sel.src && e.M) {
+    const pc = S.pieces[e.piece - 1], own = e.mirrored === sel.mirrored;
+    const pts = [[pc.x, pc.y], [pc.x + pc.w, pc.y], [pc.x + pc.w, pc.y + pc.h], [pc.x, pc.y + pc.h]].map(([x, y]) => screenOf(e.M.transformPoint({ x, y })));
+    g.save(); g.strokeStyle = '#1f6feb'; g.lineWidth = own ? 1.5 : 1; if (!own) g.setLineDash([4, 4]);
+    g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); g.closePath(); g.stroke(); g.restore();
+    if (own) for (const p of pts) { g.fillStyle = '#fff'; g.strokeStyle = '#1f6feb'; g.lineWidth = 1.5; g.fillRect(p.x - 4, p.y - 4, 8, 8); g.strokeRect(p.x - 4, p.y - 4, 8, 8); }
+    if (e.pivot) {
+      const q = screenOf(e.M.transformPoint({ x: e.pivot[0], y: e.pivot[1] }));
+      g.beginPath(); g.arc(q.x, q.y, own ? 7 : 5, 0, 7); g.fillStyle = 'rgba(255,255,255,.85)'; g.fill();
+      g.strokeStyle = '#1f6feb'; g.lineWidth = 1.5; g.stroke();
+      g.beginPath(); g.moveTo(q.x - 4, q.y); g.lineTo(q.x + 4, q.y); g.moveTo(q.x, q.y - 4); g.lineTo(q.x, q.y + 4); g.stroke();
+    }
+  }
+  const missing = E.filter((e) => !S.pieces[e.piece - 1]);
+  if (missing.length) { g.fillStyle = '#c8442f'; g.font = '12px system-ui'; g.fillText('No such piece on the sheet: ' + missing.map((e) => `${e.name} (#${e.piece})`).join(', '), 12, 20); }
+}
+function fit() {
+  if (!layout) return;
+  const D = cur(), S = sheetOf(D); if (!S) return;
+  const B = bounds(D, expand(D), S), w = cv.clientWidth, h = cv.clientHeight, m = 50;
+  V.s = Math.max(0.02, Math.min((w - 2 * m) / (B.X1 - B.X0), (h - 2 * m - 30) / (B.Y1 - B.Y0)));
+  V.ox = w / 2 - V.s * (B.X0 + B.X1) / 2; V.oy = (h - 30) / 2 - V.s * (B.Y0 + B.Y1) / 2;
+  req();
+}
+new ResizeObserver(req).observe(cv);
+
+// ---- picking and dragging ----
+function hitPart(e, p) {
+  const S = sheetOf(cur()), pc = S?.pieces[e.piece - 1]; if (!pc || !e.M) return false;
+  const q = e.M.inverse().transformPoint(toMoth(p)), lx = Math.floor(q.x - pc.x), ly = Math.floor(q.y - pc.y);
+  return lx >= 0 && ly >= 0 && lx < pc.w && ly < pc.h && pc.alpha[ly * pc.w + lx] > 30;
+}
+function hit(p) {
+  if (sel) { const s = lastE.find((e) => e.src === sel.src && e.mirrored === sel.mirrored); if (s && hitPart(s, p)) return s; }  // the selection first, even under others
+  for (let i = lastE.length - 1; i >= 0; i--) if (hitPart(lastE[i], p)) return lastE[i];
+  return null;
+}
+function pivotHandle(p) {
+  if (!sel) return null;
+  for (const e of lastE) if (e.src === sel.src && e.pivot && e.M) {
+    const q = screenOf(e.M.transformPoint({ x: e.pivot[0], y: e.pivot[1] }));
+    if (Math.hypot(q.x - p.x, q.y - p.y) < 9) return e;
+  }
+  return null;
+}
+function cornerHandle(p) {        // a corner of the selected part: drag it to scale
+  if (!sel) return null;
+  const e = lastE.find((x) => x.src === sel.src && x.mirrored === sel.mirrored), pc = e && sheetOf(cur())?.pieces[e.piece - 1];
+  if (!pc || !e.M) return null;
+  return cornersOf(pc).some(([x, y]) => { const q = screenOf(e.M.transformPoint({ x, y })); return Math.abs(q.x - p.x) < 7 && Math.abs(q.y - p.y) < 7; }) ? e : null;
+}
+function scaleDrag(e, p) {
+  const c = screenOf(e.M.transformPoint(centreOf(e)));
+  return { mode: 'scale', e0: clone(e), c, d0: Math.max(4, Math.hypot(p.x - c.x, p.y - c.y)) };
+}
+const pt = (ev) => { const r = cv.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; };
+cv.addEventListener('contextmenu', (ev) => ev.preventDefault());
+cv.addEventListener('pointerdown', (ev) => {
+  if (!layout) return;
+  const p = pt(ev); cv.setPointerCapture(ev.pointerId);
+  if (ev.button === 1 || ev.button === 2 || spaceDown) { drag = { mode: 'pan', p, ox: V.ox, oy: V.oy }; cv.style.cursor = 'grabbing'; return; }
+  if (ev.button !== 0) return;
+  const ph = pivotHandle(p);
+  if (ph) { sel = { src: ph.src, mirrored: ph.mirrored }; drag = { mode: 'pivot', e0: clone(ph) }; refreshAll(); return; }
+  const ch = cornerHandle(p);
+  if (ch) { drag = scaleDrag(ch, p); return; }
+  const e = hit(p);
+  if (!e) { if (sel) { sel = null; refreshAll(); } drag = { mode: 'pan', p, ox: V.ox, oy: V.oy }; return; }
+  sel = { src: e.src, mirrored: e.mirrored };
+  const e0 = clone(e);
+  if (ev.altKey) drag = scaleDrag(e, p);
+  else if (ev.shiftKey) {
+    ensurePivot(e0);
+    const c = screenOf(e.M.transformPoint({ x: e0.pivot[0], y: e0.pivot[1] }));
+    drag = { mode: 'turn', e0, c, a0: Math.atan2(p.y - c.y, p.x - c.x) };
+  } else drag = { mode: 'move', e0, m0: toMoth(p) };
+  refreshAll();
+});
+cv.addEventListener('pointermove', (ev) => {
+  const p = pt(ev);
+  if (!drag) { cv.style.cursor = spaceDown ? 'grab' : pivotHandle(p) ? 'crosshair' : cornerHandle(p) ? 'nwse-resize' : hit(p) ? (ev.altKey ? 'nwse-resize' : ev.shiftKey ? 'alias' : 'move') : 'default'; return; }
+  if (drag.mode === 'pan') { V.ox = drag.ox + p.x - drag.p.x; V.oy = drag.oy + p.y - drag.p.y; req(); return; }
+  const D = cur(), e = clone(drag.e0), k = e.body && D.body ? D.body.scale : 1;
+  if (drag.mode === 'move') {
+    const m = toMoth(p);
+    e.to = [drag.e0.to[0] + (m.x - drag.m0.x) / k, drag.e0.to[1] + (m.y - drag.m0.y) / k];
+  } else if (drag.mode === 'turn') {
+    e.turn = drag.e0.turn - deg(Math.atan2(p.y - drag.c.y, p.x - drag.c.x) - drag.a0);
+  } else if (drag.mode === 'scale') {
+    let f = drag.e0.scale * Math.hypot(p.x - drag.c.x, p.y - drag.c.y) / drag.d0;
+    if (ev.shiftKey) f = Math.round(f * 20) / 20;          // in steps of 5%
+    e.scale = Math.min(8, Math.max(0.05, f));
+  } else if (drag.mode === 'pivot') {       // the pivot moves, the part stays put
+    const m = toMoth(p); let q = [m.x, m.y];
+    if (e.body && D.body) { const [ax, ay] = D.body.about; q = [ax + (q[0] - ax) / k, ay + (q[1] - ay) / k]; }
+    const d = new DOMMatrix().rotate(e.turn).transformPoint({ x: q[0] - e.to[0], y: q[1] - e.to[1] });
+    e.pivot = [e.pivot[0] + d.x, e.pivot[1] + d.y]; e.to = q;
+  }
+  writeBack(D, e); renderInspector(); req();
+});
+const endDrag = () => { if (drag && drag.mode !== 'pan') { commit(); refreshAll(); } drag = null; cv.style.cursor = spaceDown ? 'grab' : 'default'; };
+cv.addEventListener('pointerup', endDrag);
+cv.addEventListener('pointercancel', endDrag);
+cv.addEventListener('wheel', (ev) => {
+  ev.preventDefault();
+  const p = pt(ev), m = toMoth(p), f = Math.exp(-ev.deltaY * (ev.ctrlKey ? 0.01 : 0.0015));
+  V.s = Math.min(20, Math.max(0.02, V.s * f)); V.ox = p.x - m.x * V.s; V.oy = p.y - m.y * V.s; req();
+}, { passive: false });
+cv.addEventListener('dblclick', (ev) => { if (!hit(pt(ev))) fit(); });
+
+addEventListener('keydown', (ev) => {
+  if (!layout) return;
+  const mod = ev.metaKey || ev.ctrlKey, key = ev.key.toLowerCase();
+  if (mod && key === 's') { ev.preventDefault(); save(); return; }
+  if (ev.target.closest('input, select, textarea')) return;
+  if (mod && key === 'z') { ev.preventDefault(); ev.shiftKey ? redo() : undo(); return; }
+  if (mod && key === 'y') { ev.preventDefault(); redo(); return; }
+  if (mod) return;
+  if (ev.key === ' ') { ev.preventDefault(); if (!spaceDown) { spaceDown = true; cv.style.cursor = 'grab'; } return; }
+  if (key === 'f') { F.play = !F.play; renderFlap(); req(); return; }
+  if (ev.key === '0') { fit(); return; }
+  if (ev.key === 'Escape') { sel = null; refreshAll(); return; }
+  const e = selE(); if (!e) return;
+  const D = cur(), step = ev.shiftKey ? 10 : 1, k = e.body && D.body ? D.body.scale : 1;
+  const mv = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[ev.key];
+  if (mv) { ev.preventDefault(); e.to = [e.to[0] + mv[0] / k, e.to[1] + mv[1] / k]; writeBack(D, e); commit(); refreshAll(); return; }
+  if (ev.key === '-' || ev.key === '_' || ev.key === '=' || ev.key === '+') {
+    ev.preventDefault();
+    e.scale = Math.max(0.05, Math.round(e.scale * (1 + (ev.key === '-' || ev.key === '_' ? -1 : 1) * (ev.shiftKey ? 0.05 : 0.01)) * 1000) / 1000);
+    writeBack(D, e); commit(); refreshAll(); return;
+  }
+  if (ev.code === 'BracketLeft' || ev.code === 'BracketRight') {
+    ev.preventDefault(); ensurePivot(e);
+    e.turn += (ev.code === 'BracketLeft' ? 1 : -1) * (ev.shiftKey ? 5 : 1);
+    writeBack(D, e); commit(); refreshAll();
+  }
+});
+addEventListener('keyup', (ev) => { if (ev.key === ' ') { spaceDown = false; cv.style.cursor = 'default'; } });
+
+// ---- the panels ----
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) { if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else if (k === 'text') n.textContent = v; else if (v !== false && v != null) n.setAttribute(k, v === true ? '' : v); }
+  for (const kid of kids) if (kid != null) n.append(kid);
+  return n;
+}
+// a labelled number box: get() its value; set(v) on each change (live), committed when done
+function numRow(label, get, set, { step = 1, unit = '', min, max } = {}) {
+  const inp = el('input', { type: 'number', step, min, max, value: get() ?? '' });
+  inp.addEventListener('input', () => { if (inp.value === '' || isNaN(+inp.value)) return; set(+inp.value); req(); renderParts(); });
+  inp.addEventListener('change', () => { commit(); refreshAll(); });
+  return el('div', { class: 'row' }, el('label', { text: label }), inp, unit ? el('span', { class: 'unit', text: unit }) : null);
+}
+function pairRow(label, get, set, opts = {}) {     // two numbers, x and y
+  const box = el('div', { class: 'row' }, el('label', { text: label }));
+  [0, 1].forEach((i) => {
+    const inp = el('input', { type: 'number', step: opts.step ?? 1, value: get()?.[i] ?? '', title: i ? 'y (down)' : 'x' });
+    inp.addEventListener('input', () => { if (inp.value === '' || isNaN(+inp.value)) return; const v = [...get()]; v[i] = +inp.value; set(v); req(); });
+    inp.addEventListener('change', () => { commit(); refreshAll(); });
+    box.append(inp);
+  });
+  return box;
+}
+function sliderRow(label, get, set, { min, max, step, fmt = (v) => v, live = true }) {
+  const out = el('output', { text: fmt(get()) });
+  const inp = el('input', { type: 'range', min, max, step, value: get() });
+  inp.addEventListener('input', () => { set(+inp.value); out.textContent = fmt(+inp.value); req(); });
+  inp.addEventListener('change', () => { if (live) { commit(); refreshAll(); } });
+  return el('div', { class: 'row' }, el('label', { text: label }), inp, out);
+}
+function checkRow(label, get, set, title) {
+  const inp = el('input', { type: 'checkbox' }); inp.checked = !!get();
+  inp.addEventListener('change', () => { set(inp.checked); req(); });
+  return el('div', { class: 'row' }, el('label', { class: 'check', title }, inp, label));
+}
+
+function renderTabs() {
+  const t = $('tabs'); t.replaceChildren();
+  layout.designs.forEach((D, i) => t.append(el('button', { class: i === di ? 'on' : null, text: D.name, onclick: () => { di = i; sel = null; refreshAll(); fit(); } })));
+  $('delDesign').disabled = layout.designs.length < 2;
+}
+function renderParts() {
+  const D = cur(), ul = $('parts'); ul.replaceChildren();
+  D.parts.forEach((P, i) => {
+    const inBody = D.body?.parts.includes(P.name);
+    ul.append(el('li', { class: sel?.src === i ? 'on' : null, onclick: () => { sel = { src: i, mirrored: false }; refreshAll(); } },
+      el('span', { class: 'nm', text: P.name }),
+      P.pieceR != null ? el('span', { class: 'tag m', text: 'pair' }) : null,
+      P.wing ? el('span', { class: 'tag w', text: 'wing' }) : null,
+      inBody ? el('span', { class: 'tag b', text: 'body' }) : null,
+      P.scale !== 1 ? el('span', { class: 'tag', text: '×' + (+P.scale).toFixed(2) }) : null,
+      el('span', { class: 'pc', text: '#' + P.piece + (P.pieceR != null ? '/' + P.pieceR : '') })));
+  });
+  if (!D.parts.length) ul.append(el('li', { class: 'empty', text: 'No parts yet: + Part' }));
+  const has = !!sel && !!D.parts[sel.src];
+  $('upPart').disabled = !has || sel.src === 0;
+  $('downPart').disabled = !has || sel.src === D.parts.length - 1;
+  $('delPart').disabled = !has;
+}
+function renderInspector() {
+  const box = $('inspector'), D = cur(); box.replaceChildren();
+  if (!sel || !D.parts[sel.src]) { box.append(el('p', { class: 'empty', text: 'Click a part on the moth, or in the list.' })); return; }
+  const P = D.parts[sel.src], S = sheetOf(D);
+  const name = el('input', { type: 'text', value: P.name });
+  name.addEventListener('change', () => {
+    let n = name.value.trim().replace(/[^\w.-]+/g, '-') || 'part';
+    while (D.parts.some((Q, i) => i !== sel.src && Q.name === n)) n += '2';
+    if (D.body) D.body.parts = D.body.parts.map((b) => (b === P.name ? n : b));
+    P.name = n; commit(); refreshAll();
+  });
+  box.append(el('div', { class: 'row' }, el('label', { text: 'Name' }), name));
+  box.append(numRow('Piece', () => P.piece, (v) => { P.piece = Math.max(1, Math.round(v)); }, { min: 1 }));
+  box.append(numRow('Right piece', () => P.pieceR, (v) => { P.pieceR = Math.max(1, Math.round(v)); }, { min: 1 }));
+  if (P.pieceR != null) box.append(el('div', { class: 'btns' }, el('button', { text: 'Make it single', onclick: () => { P.pieceR = null; if (sel) sel.mirrored = false; commit(); refreshAll(); } })));
+  box.append(numRow('Turn', () => P.turn, (v) => { P.turn = v; }, { step: 0.5, unit: '°' }));
+  {
+    const num = el('input', { type: 'number', step: 0.01, min: 0.05, value: P.scale, style: 'width:64px;flex:none' });
+    const rng = el('input', { type: 'range', min: -1.2, max: 1.2, step: 0.005, value: Math.log2(P.scale) });   // log: halves and doubles alike
+    const set = (v) => { P.scale = Math.round(Math.min(8, Math.max(0.05, v)) * 1000) / 1000; req(); renderParts(); };
+    rng.addEventListener('input', () => { set(2 ** +rng.value); num.value = P.scale; });
+    num.addEventListener('input', () => { if (num.value !== '' && +num.value > 0) { set(+num.value); rng.value = Math.log2(P.scale); } });
+    for (const n of [rng, num]) n.addEventListener('change', () => { commit(); refreshAll(); });
+    box.append(el('div', { class: 'row' }, el('label', { text: 'Scale' }), rng, num));
+    if (P.scale !== 1) box.append(el('div', { class: 'btns', style: 'margin:-2px 0 4px 80px' }, el('button', { text: 'Reset to 1', onclick: () => { P.scale = 1; commit(); refreshAll(); } })));
+  }
+  if (P.pivot) {
+    box.append(pairRow('Pivot', () => P.pivot, (v) => { P.pivot = v; }));
+    box.append(pairRow('Goes to', () => P.to, (v) => { P.to = v; }));
+    if (!P.wing && !P.turn && P.scale === 1) box.append(el('div', { class: 'btns' }, el('button', { text: 'Remove pivot', title: 'Only move it (allowed when it is not turned or scaled)', onclick: () => {
+      P.to = [r1(P.to[0] - P.pivot[0]), r1(P.to[1] - P.pivot[1])]; P.pivot = null; commit(); refreshAll(); } })));
+  } else {
+    box.append(pairRow('Moved by', () => P.to, (v) => { P.to = v; }));
+    box.append(el('p', { class: 'note', text: 'No pivot: moved, and scaled about its middle. ⇧-drag or [ ] (turning) gives it a pivot at its middle.' }));
+  }
+  box.append(checkRow('Wing: flaps about its pivot', () => P.wing, (v) => {
+    if (v) { const e = expand(D).find((x) => x.src === sel.src && !x.mirrored); ensurePivot(e); writeBack(D, e); }
+    P.wing = v; commit(); refreshAll();
+  }, 'The pivot is where the wing joins the body. Parts named hind… flap less, a moment later.'));
+  box.append(checkRow('Body: scaled with the body', () => D.body?.parts.includes(P.name), (v) => {
+    if (!D.body) { const B = bounds(D, expand(D), S); D.body = { scale: 1, about: [D.centre, Math.round((B.Y0 + B.Y1) / 2)], parts: [] }; }
+    D.body.parts = D.body.parts.filter((b) => b !== P.name); if (v) D.body.parts.push(P.name);
+    commit(); refreshAll();
+  }));
+  const notes = [];
+  if (P.pieceR != null) notes.push('A mirrored pair: the numbers are the left piece’s; the right mirrors them about the centre line. Dragging either moves both.');
+  if (S && !S.pieces[P.piece - 1]) notes.push(`There is no piece #${P.piece} on the sheet (it has ${S.pieces.length}).`);
+  if (S && P.pieceR != null && !S.pieces[P.pieceR - 1]) notes.push(`There is no piece #${P.pieceR} on the sheet.`);
+  if (P.wing && !P.pivot) notes.push('A wing needs a pivot.');
+  notes.forEach((t) => box.append(el('p', { class: 'note' + (/no piece|needs/.test(t) ? ' warn' : ''), text: t })));
+  box.append(el('p', { class: 'note', text: 'Units are pixels on the sheet (y down); turn is anticlockwise; scale is about the pivot (and, for the body, the body scale on top).' }));
+}
+function renderDesign() {
+  const box = $('designBox'), D = cur(), S = sheetOf(D); box.replaceChildren();
+  const name = el('input', { type: 'text', value: D.name });
+  name.addEventListener('change', () => {
+    let n = name.value.trim().replace(/[^\w.-]+/g, '-') || 'moth';
+    while (layout.designs.some((E, i) => i !== di && E.name === n)) n += '2';
+    D.name = n; commit(); refreshAll();
+  });
+  box.append(el('div', { class: 'row' }, el('label', { text: 'Name' }), name));
+  const sheet = el('input', { type: 'text', value: D.sheet, title: 'The sheet of parts, from the metamorphosis folder' });
+  sheet.addEventListener('change', async () => {
+    D.sheet = sheet.value.trim(); commit();
+    try { await loadSheets(); } catch (e) { status(e.message, 'err'); }
+    refreshAll(); fit();
+  });
+  box.append(el('div', { class: 'row' }, el('label', { text: 'Sheet' }), sheet));
+  box.append(checkRow('Sheet is the left half only (mirror it)', () => D.mirror, async (v) => {
+    D.mirror = v; commit();
+    try { await loadSheets(); } catch (e) { status(e.message, 'err'); }
+    refreshAll(); fit();
+  }));
+  box.append(numRow('Centre', () => D.centre, (v) => { D.centre = v; }, { unit: 'px', step: 1 }));
+  box.append(el('p', { class: 'note', text: `${S ? S.pieces.length + ' pieces on the sheet. ' : ''}Centre: the body's middle line (dashed), which pairs are mirrored about.` }));
+  box.append(el('p', { class: 'note', text: 'The site mixes the designs by MOTHS.designs in src/moths.js, in this order — a new design needs a share there to fly.' }));
+}
+function renderBody() {
+  const box = $('bodyBox'), D = cur(); box.replaceChildren();
+  if (!D.body) {
+    box.append(el('p', { class: 'note', text: 'No body scaling: every part at the sheet’s size.' }));
+    box.append(el('div', { class: 'btns' }, el('button', { text: 'Scale the body', onclick: () => {
+      const B = bounds(D, expand(D), sheetOf(D));
+      D.body = { scale: 1, about: [D.centre, Math.round((B.Y0 + B.Y1) / 2)], parts: D.parts.filter((P) => !P.wing).map((P) => P.name) };
+      commit(); refreshAll(); } })));
+    return;
+  }
+  box.append(sliderRow('Scale', () => D.body.scale, (v) => { D.body.scale = v; }, { min: 0.3, max: 1.5, step: 0.01, fmt: (v) => (+v).toFixed(2) }));
+  box.append(pairRow('About', () => D.body.about, (v) => { D.body.about = v; }));
+  box.append(el('p', { class: 'note', text: `Scales ${D.body.parts.join(', ') || 'no parts'} about the green + (tick “Body” on a part to add it). The wings stay as they are.` }));
+  box.append(el('div', { class: 'btns' }, el('button', { text: 'No body scaling', onclick: () => { D.body = null; commit(); refreshAll(); } })));
+}
+function renderFlap() {
+  const box = $('flapBox'); box.replaceChildren();
+  box.append(el('div', { class: 'btns', style: 'margin:0 0 4px' },
+    el('button', { text: F.play ? '❚❚ Pause' : '▶ Flap', class: F.play ? null : 'primary', onclick: () => { F.play = !F.play; renderFlap(); req(); } }),
+    el('button', { text: 'Site values', title: 'Back to src/moths.js', onclick: () => { Object.assign(F, { beats: +((SITE.flap[0] + SITE.flap[1]) / 2).toFixed(2), sweep: SITE.sweep, tuck: SITE.tuck, closed: SITE.closed, depth: SITE.depth[1] }); renderFlap(); req(); } })));
+  if (!F.play) box.append(sliderRow('Wing pose', () => F.pose, (v) => { F.pose = v; }, { min: 0, max: 1, step: 0.01, fmt: (v) => (v == 0 ? 'open' : v == 1 ? 'in' : (+v).toFixed(2)), live: false }));
+  box.append(sliderRow('Beats / s', () => F.beats, (v) => { F.beats = v; }, { min: 0.1, max: 3, step: 0.05, fmt: (v) => (+v).toFixed(2), live: false }));
+  box.append(sliderRow('Sweep', () => F.sweep, (v) => { F.sweep = v; code(); }, { min: 0, max: 1.4, step: 0.01, fmt: (v) => (+v).toFixed(2), live: false }));
+  box.append(sliderRow('Tuck', () => F.tuck, (v) => { F.tuck = v; code(); }, { min: 0, max: 0.15, step: 0.005, fmt: (v) => (+v).toFixed(3), live: false }));
+  box.append(sliderRow('Closed', () => F.closed, (v) => { F.closed = v; code(); }, { min: 0.3, max: 1, step: 0.01, fmt: (v) => (+v).toFixed(2), live: false }));
+  box.append(sliderRow('Depth', () => F.depth, (v) => { F.depth = v; }, { min: 0, max: 1, step: 0.01, fmt: (v) => (+v).toFixed(2), live: false }));
+  const c = el('code'); const code = () => { c.textContent = `sweep: ${F.sweep}, tuck: ${F.tuck}, closed: ${F.closed},`; }; code();
+  box.append(el('p', { class: 'note' }, 'A preview only: the site’s flap is set in src/moths.js (MOTHS). To use these there: ', c));
+}
+function renderView() {
+  const box = $('viewBox'); box.replaceChildren();
+  const s = el('select', {}, ...['paper', 'white', 'grey', 'green', 'dark', 'checker'].map((b) => el('option', { value: b, text: b })));
+  s.value = V.bg; s.addEventListener('change', () => { V.bg = s.value; req(); });
+  box.append(el('div', { class: 'row' }, el('label', { text: 'Background' }), s));
+  box.append(checkRow('Guides (centre line, wing joints, body point)', () => V.guides, (v) => { V.guides = v; }));
+  box.append(checkRow('Dim the other parts when one is selected', () => V.dim, (v) => { V.dim = v; }));
+  box.append(el('div', { class: 'btns' }, el('button', { text: 'Fit (0)', onclick: fit })));
+}
+// the sheet: its pieces, numbered; this design's in ink, the selected part's in blue
+const sc = $('sheet'), sg = sc.getContext('2d');
+function renderSheet() {
+  const D = cur(), S = sheetOf(D); if (!S) return;
+  const dpr = devicePixelRatio || 1, w = sc.clientWidth || 270, h = Math.round(w * S.H / S.W);
+  sc.style.height = h + 'px'; sc.width = Math.round(w * dpr); sc.height = Math.round(h * dpr);
+  const k = w / S.W; sg.setTransform(dpr, 0, 0, dpr, 0, 0); sg.clearRect(0, 0, w, h);
+  sg.drawImage(S.thumb, 0, 0, w, h);
+  const used = new Set(D.parts.flatMap((P) => [P.piece, P.pieceR])), P = sel && D.parts[sel.src];
+  const mine = new Set(P ? [P.piece, P.pieceR] : []);
+  sg.font = '600 10px system-ui'; sg.textBaseline = 'top';
+  for (const pc of S.pieces) {
+    const x = pc.x * k, y = pc.y * k, pw = pc.w * k, ph = pc.h * k, on = mine.has(pc.n);
+    sg.strokeStyle = on ? '#1f6feb' : used.has(pc.n) ? 'rgba(42,38,34,.45)' : 'rgba(200,68,47,.8)'; sg.lineWidth = on ? 2 : 1;
+    if (!used.has(pc.n)) sg.setLineDash([3, 2]);
+    sg.strokeRect(x + 0.5, y + 0.5, pw, ph); sg.setLineDash([]);
+    const t = String(pc.n), tw = sg.measureText(t).width + 6;
+    sg.fillStyle = on ? '#1f6feb' : 'rgba(42,38,34,.75)'; sg.fillRect(x, y, tw, 13);
+    sg.fillStyle = '#fff'; sg.fillText(t, x + 3, y + 1.5);
+  }
+}
+sc.addEventListener('click', (ev) => {
+  if (!layout) return;
+  const D = cur(), S = sheetOf(D); if (!S) return;
+  const r = sc.getBoundingClientRect(), x = (ev.clientX - r.left) * S.W / r.width, y = (ev.clientY - r.top) * S.H / r.height;
+  const inside = S.pieces.filter((pc) => x >= pc.x && y >= pc.y && x < pc.x + pc.w && y < pc.y + pc.h);
+  const pc = inside.find((pc) => pc.alpha[Math.floor(y - pc.y) * pc.w + Math.floor(x - pc.x)] > 30) || inside.sort((a, b) => a.w * a.h - b.w * b.h)[0];
+  if (!pc) return;
+  const P = sel && D.parts[sel.src];
+  if (!P) {      // nothing selected: find the part that uses it
+    const i = D.parts.findIndex((Q) => Q.piece === pc.n || Q.pieceR === pc.n);
+    if (i >= 0) { sel = { src: i, mirrored: D.parts[i].pieceR === pc.n && D.parts[i].piece !== pc.n }; refreshAll(); }
+    else status(`Piece #${pc.n} is not used in ${D.name}. Select a part (or + Part) and click it.`);
+    return;
+  }
+  if (ev.altKey) { P.pieceR = null; sel.mirrored = false; }
+  else if (ev.shiftKey) P.pieceR = pc.n;
+  else if (sel.mirrored && P.pieceR != null) P.pieceR = pc.n;
+  else P.piece = pc.n;
+  commit(); refreshAll();
+});
+
+function refreshButtons() {
+  $('undo').disabled = hist.length < 2; $('redo').disabled = !fut.length;
+}
+function refreshAll() {
+  if (!layout) return;
+  renderTabs(); renderParts(); renderInspector(); renderDesign(); renderBody(); renderView(); renderSheet(); refreshButtons(); req();
+}
+
+// ---- parts and designs ----
+$('addPart').onclick = () => {
+  const D = cur(), S = sheetOf(D), used = new Set(D.parts.flatMap((P) => [P.piece, P.pieceR]));
+  const free = S?.pieces.find((pc) => !used.has(pc.n));
+  let n = 'part'; for (let k = 2; D.parts.some((P) => P.name === n); k++) n = 'part' + k;
+  D.parts.push({ name: n, piece: free ? free.n : 1, pieceR: null, turn: 0, scale: 1, pivot: null, to: [0, 0], wing: false });
+  sel = { src: D.parts.length - 1, mirrored: false }; commit(); refreshAll();
+  status(`Added “${n}” in front, on piece #${free ? free.n : 1} where it lies on the sheet. Click a piece on the sheet to change it.`);
+};
+function movePart(d) {
+  const D = cur(); if (!sel) return; const i = sel.src, j = i + d; if (j < 0 || j >= D.parts.length) return;
+  [D.parts[i], D.parts[j]] = [D.parts[j], D.parts[i]]; sel.src = j; commit(); refreshAll();
+}
+$('upPart').onclick = () => movePart(-1);
+$('downPart').onclick = () => movePart(1);
+$('delPart').onclick = () => {
+  const D = cur(); if (!sel || !D.parts[sel.src]) return;
+  const [P] = D.parts.splice(sel.src, 1); if (D.body) D.body.parts = D.body.parts.filter((b) => b !== P.name);
+  sel = null; commit(); refreshAll(); status(`Removed “${P.name}” (Undo brings it back).`);
+};
+$('dupDesign').onclick = () => {
+  const D = structuredClone(cur()); let n = D.name + '-copy'; while (layout.designs.some((E) => E.name === n)) n += '2';
+  D.name = n; layout.designs.splice(di + 1, 0, D); di++; sel = null; commit(); refreshAll();
+};
+$('delDesign').onclick = () => {
+  if (layout.designs.length < 2 || !confirm(`Remove the design “${cur().name}”? (Undo brings it back.)`)) return;
+  layout.designs.splice(di, 1); di = Math.max(0, di - 1); sel = null; commit(); refreshAll(); fit();
+};
+$('undo').onclick = undo; $('redo').onclick = redo;
+$('reloadSheet').onclick = async () => {
+  try { await loadSheets(true); refreshAll(); status('Sheet read again.'); } catch (e) { status(e.message, 'err'); }
+};
+
+// ---- writing: art/moth_layout.json, and the site's data/moth/ ----
+function formatLayout(L) {     // as make_moth.py wrote it first: one line per part, so changes read clearly in a diff
+  const j = (v) => v === null || typeof v !== 'object' ? JSON.stringify(v)
+    : Array.isArray(v) ? '[' + v.map(j).join(', ') + ']'
+    : '{' + Object.entries(v).map(([k, x]) => JSON.stringify(k) + ': ' + j(x)).join(', ') + '}';
+  const out = ['{'];
+  for (const [k, v] of Object.entries(L)) if (k !== 'designs') out.push(`  ${JSON.stringify(k)}: ${j(v)},`);
+  out.push('  "designs": [');
+  L.designs.forEach((D, i) => {
+    const { parts, body, ...head } = D;
+    out.push('    {', '      ' + j(head).slice(1, -1) + ',', '      "body": ' + j(body ?? null) + ',', '      "parts": [');
+    parts.forEach((P, k) => out.push('        ' + j({ name: P.name, piece: P.piece, pieceR: P.pieceR, turn: P.turn, scale: P.scale, pivot: P.pivot, to: P.to, wing: P.wing }) + (k < parts.length - 1 ? ',' : '')));
+    out.push('      ]', '    }' + (i < L.designs.length - 1 ? ',' : ''));
+  });
+  out.push('  ]', '}', '');
+  return out.join('\n');
+}
+const idb = (mode, fn) => new Promise((res, rej) => {
+  const o = indexedDB.open('moth-editor', 1);
+  o.onupgradeneeded = () => o.result.createObjectStore('kv');
+  o.onerror = () => rej(o.error);
+  o.onsuccess = () => { const t = o.result.transaction('kv', mode), r = fn(t.objectStore('kv')); t.oncomplete = () => res(r?.result); t.onerror = () => rej(t.error); };
+});
+async function findProject(h) {
+  const has = async (d, n) => { try { await d.getDirectoryHandle(n); return true; } catch { return false; } };
+  for (const path of [[], ['metamorphosis'], ['explorations', 'metamorphosis']]) {
+    try { let d = h; for (const n of path) d = await d.getDirectoryHandle(n); if (await has(d, 'art') && await has(d, 'data') && await has(d, 'tools')) return d; } catch {}
+  }
+  return null;
+}
+async function projectDir() {      // the metamorphosis folder, to write into (Chrome, Edge); null: download instead
+  if (!window.showDirectoryPicker) return null;
+  let h = dirHandle;
+  if (!h) try { h = await idb('readonly', (s) => s.get('dir')); } catch {}
+  if (h) {
+    let p = await h.queryPermission({ mode: 'readwrite' });
+    if (p !== 'granted') p = await h.requestPermission({ mode: 'readwrite' });
+    if (p !== 'granted') h = null;
+  }
+  if (!h) {
+    status('Choose the explorations/metamorphosis folder, so the editor can write into it…');
+    const picked = await showDirectoryPicker({ id: 'moth-editor', mode: 'readwrite' });
+    h = await findProject(picked);
+    if (!h) throw new Error(`“${picked.name}” is not the metamorphosis folder (art/, data/ and tools/ in it).`);
+    try { await idb('readwrite', (s) => s.put(h, 'dir')); } catch {}
+  }
+  return (dirHandle = h);
+}
+async function writeFile(dir, path, data) {
+  const parts = path.split('/'), name = parts.pop(); let d = dir;
+  for (const n of parts) d = await d.getDirectoryHandle(n, { create: true });
+  const w = await (await d.getFileHandle(name, { create: true })).createWritable();
+  await w.write(data); await w.close();
+}
+function download(name, data) {
+  const a = el('a', { href: URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: 'application/json' })), download: name });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+async function getDir() {
+  try { return await projectDir(); }
+  catch (e) { if (e.name === 'AbortError') { status('Cancelled.'); return undefined; } status(e.message, 'err'); return undefined; }
+}
+async function save() {
+  const text = formatLayout(layout), dir = await getDir(); if (dir === undefined) return;
+  if (dir) { await writeFile(dir, LAYOUT, text); savedJSON = JSON.stringify(layout); status(`Saved ${LAYOUT}.`, 'clean'); }
+  else { download('moth_layout.json', text); savedJSON = JSON.stringify(layout); status('Downloaded moth_layout.json: put it in art/ (this browser cannot write into the folder).', 'clean'); }
+}
+$('save').onclick = () => save().catch((e) => status(e.message, 'err'));
+
+// make_moth.py's work, in the browser: each part placed, the parts packed into one picture, and moths.json
+const toBlob = (c, type, q) => new Promise((res) => c.toBlob(res, type, q));
+function alphaBox(c) {
+  const { width: w, height: h } = c, d = c.getContext('2d').getImageData(0, 0, w, h).data;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  return x1 < 0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+}
+async function buildFiles() {
+  const designs = [];
+  for (const D of layout.designs) {
+    const S = sheetOf(D), parts = [];
+    for (const e of expand(D)) {
+      const pc = S.pieces[e.piece - 1];
+      if (!pc) throw new Error(`${D.name}: ${e.name} uses piece #${e.piece}, which is not on the sheet.`);
+      if (e.side && !e.pivot) throw new Error(`${D.name}: the wing ${e.name} needs a pivot.`);
+      const m = placeMatrix(D, e);
+      const q = [[pc.x, pc.y], [pc.x + pc.w, pc.y], [pc.x, pc.y + pc.h], [pc.x + pc.w, pc.y + pc.h]].map(([x, y]) => m.transformPoint({ x, y }));
+      const X0 = Math.floor(Math.min(...q.map((p) => p.x))) - 2, Y0 = Math.floor(Math.min(...q.map((p) => p.y))) - 2;
+      const X1 = Math.ceil(Math.max(...q.map((p) => p.x))) + 2, Y1 = Math.ceil(Math.max(...q.map((p) => p.y))) + 2;
+      const c = newCanvas(X1 - X0, Y1 - Y0), cg = c.getContext('2d', { willReadFrequently: true });
+      cg.imageSmoothingQuality = 'high'; cg.setTransform(new DOMMatrix().translate(-X0, -Y0).multiply(m)); cg.drawImage(pc.canvas, pc.x, pc.y);
+      const bb = alphaBox(c); if (!bb) throw new Error(`${D.name}: ${e.name} is empty.`);
+      const img = newCanvas(bb.w, bb.h); img.getContext('2d').drawImage(c, -bb.x, -bb.y);
+      parts.push({ e, img, box: [X0 + bb.x, Y0 + bb.y, X0 + bb.x + bb.w, Y0 + bb.y + bb.h] });
+    }
+    const X0 = Math.min(...parts.map((p) => p.box[0])), X1 = Math.max(...parts.map((p) => p.box[2]));
+    const Y0 = Math.min(...parts.map((p) => p.box[1])), Y1 = Math.max(...parts.map((p) => p.box[3]));
+    const cx = D.centre, cy = (Y0 + Y1) / 2, Wm = 2 * Math.max(cx - X0, X1 - cx), s = WIDTH / Wm;
+    for (const p of parts) {
+      p.small = newCanvas(Math.max(1, Math.round(p.img.width * s)), Math.max(1, Math.round(p.img.height * s)));
+      const sg2 = p.small.getContext('2d'); sg2.imageSmoothingQuality = 'high'; sg2.drawImage(p.img, 0, 0, p.small.width, p.small.height);
+    }
+    designs.push({ D, parts, cx, cy, Wm, height: (Y1 - Y0) / Wm });
+  }
+  // pack in rows, tallest first
+  const all = designs.flatMap((d) => d.parts.map((p) => ({ d, p })));
+  let shelfY = PAD, x = PAD, rowH = 0;
+  for (const { p } of [...all].sort((a, b) => b.p.small.height - a.p.small.height)) {
+    const w = p.small.width, h = p.small.height;
+    if (x + w + PAD > AW) { shelfY += rowH + PAD; x = PAD; rowH = 0; }
+    p.at = [x, shelfY]; x += w + PAD; rowH = Math.max(rowH, h);
+  }
+  const AH = 1 << Math.ceil(Math.log2(shelfY + rowH + PAD));
+  const atlas = newCanvas(AW, AH), ag = atlas.getContext('2d');
+  for (const { p } of all) ag.drawImage(p.small, p.at[0], p.at[1]);
+  const lo = newCanvas(AW / 2, AH / 2), lg = lo.getContext('2d'); lg.imageSmoothingQuality = 'high'; lg.drawImage(atlas, 0, 0, AW / 2, AH / 2);
+  const spec = { size: [AW, AH], designs: designs.map((d) => ({ name: d.D.name, height: d.height, parts: d.parts.map(({ e, small, at, box }) => {
+    const [px, py] = at, w = small.width, h = small.height, [bx0, by0, bx1, by1] = box;
+    const o = { name: e.name, uv: [px / AW, 1 - (py + h) / AH, (px + w) / AW, 1 - py / AH],
+                box: [(bx0 - d.cx) / d.Wm, (d.cy - by1) / d.Wm, (bx1 - d.cx) / d.Wm, (d.cy - by0) / d.Wm] };
+    if (e.side) Object.assign(o, { wing: e.side, hinge: (e.to[0] - d.cx) / d.Wm, hingeY: (d.cy - e.to[1]) / d.Wm });
+    return o;
+  }) })) };
+  const webp = await toBlob(atlas, 'image/webp', 0.9), webpLo = await toBlob(lo, 'image/webp', 0.88);
+  if (!webp || webp.type !== 'image/webp') throw new Error('This browser cannot write WebP pictures: build in Chrome or Edge, or run tools/make_moth.py.');
+  return { webp, webpLo, json: JSON.stringify(spec, null, 1), AH, designs };
+}
+$('build').onclick = async () => {
+  const dir = await getDir(); if (dir === undefined) return;
+  try {
+    status('Building…'); await new Promise((r) => setTimeout(r, 20));
+    const out = await buildFiles(), text = formatLayout(layout);
+    if (dir) {
+      await writeFile(dir, LAYOUT, text);
+      await writeFile(dir, 'data/moth/moths.webp', out.webp);
+      await writeFile(dir, 'data/moth/moths-lo.webp', out.webpLo);
+      await writeFile(dir, 'data/moth/moths.json', out.json);
+      savedJSON = JSON.stringify(layout);
+      status(`Built: data/moth/ (atlas ${AW}×${out.AH}; ${out.designs.map((d) => d.D.name + ' ' + Math.round(d.Wm) + ' px wide').join(', ')}) and saved the layout. Reload the site to see it.`, 'clean');
+    } else {
+      download('moth_layout.json', text); download('moths.webp', out.webp); download('moths-lo.webp', out.webpLo); download('moths.json', new Blob([out.json], { type: 'application/json' }));
+      savedJSON = JSON.stringify(layout);
+      status('Downloaded the layout (→ art/) and moths.webp, moths-lo.webp, moths.json (→ data/moth/).', 'clean');
+    }
+  } catch (e) { console.error(e); status(e.message, 'err'); }
+};
+addEventListener('beforeunload', (ev) => { if (isDirty()) { ev.preventDefault(); ev.returnValue = ''; } });
+
+// ---- start ----
+try {
+  const r = await fetch(`${ROOT}/${LAYOUT}?t=${Date.now()}`);
+  if (!r.ok) throw new Error(`${LAYOUT}: ${r.status}`);
+  layout = normalize(await r.json());
+  savedJSON = JSON.stringify(layout); hist = [savedJSON];
+  await loadSheets();
+  $('loading').remove();
+  renderFlap(); refreshAll(); fit();
+  status('Ready', 'clean');
+} catch (e) {
+  console.error(e);
+  $('loading').textContent = `Could not start: ${e.message}. Open this page through Live Server: …/explorations/metamorphosis/tools/moth-editor.html`;
+}
+// for checking from the console
+window.mothEditor = { get layout() { return layout; }, sheets, buildFiles, expand, F, V, fit, refreshAll, get sel() { return sel; }, set sel(v) { sel = v; refreshAll(); } };
+</script>
+</body>
+</html>

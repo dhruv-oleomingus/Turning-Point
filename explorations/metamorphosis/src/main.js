@@ -5,10 +5,11 @@
 // One cycle of scrolling (units: see scroll.js) = the phases in TIMELINE, in order:
 //   turn   – the column turns
 //   school – the fish arrive from the left, first behind the column, then in front of it, cover the frame
-//            and swim away to the right (school.js)
-//   reef   – the reef of art/COMPOSITE.psd: its back corals slide up in front of the column, its background
-//            slides up behind them and hides the column, the rest of the corals fill the picture, one
-//            fish weaves across between the layers; then all of it in reverse (reef.js)
+//            and swim away to the right (school.js); in their wake the reef's background grows in behind
+//            them and hides the column, so when they have passed the reef's water is there (reef.js)
+//   reef   – the reef of art/COMPOSITE.psd: over its background its back corals slide up, then the rest,
+//            back to front, until the picture is whole; one fish weaves across between the layers; then all
+//            of it goes, in reverse, back to the column (reef.js)
 //   trees    – the barks of TREES.psd (data/trees-psd/) pop up one by one, back to front, while the green
 //            background grows in through the reaction–diffusion pattern; they drift a little as you scroll;
 //            and the forest stands (reef.js, timing TREES)
@@ -29,9 +30,8 @@ import { Scroll } from './scroll.js';
 export const TIMELINE = {
   phases: [            // id, length in scroll units
     { id: 'turn', length: 2 },     // half a turn before the fish
-    { id: 'school', length: 7 },   // the fish arrive, pass and leave
-    { id: 'turn', length: 2 },     // half a turn before the reef
-    { id: 'reef', length: 14 },    // the reef rises, a fish crosses it, the reef sinks
+    { id: 'school', length: 7 },   // the fish arrive, pass and leave the reef's background behind them
+    { id: 'reef', length: 14 },    // the corals rise over it, a fish crosses, the reef sinks
     { id: 'turn', length: 2 },     // half a turn before the trees
     { id: 'trees', length: 7 },    // the barks pop up, the forest stands a while
     { id: 'moths', length: 10 },   // one moth flies up across it, then a swarm covers it and leaves the column
@@ -236,11 +236,12 @@ async function start() {
 
     school.update({ p: state.phase === 'school' ? state.t : -1, clock: swim, viewW, viewH });
     stir += (Math.min(1, speed * 0.8) - stir) * (1 - Math.exp(-3 * dt));     // how fast you scroll, smoothed
-    reef?.update({ p: state.phase === 'reef' ? state.t : -1, time: clock.elapsedTime, viewW, viewH, stir, clock: swim });
+    reef?.update({ p: state.phase === 'reef' ? state.t : -1, school: state.phase === 'school' ? state.t : -1,
+                   time: clock.elapsedTime, viewW, viewH, stir, clock: swim });
     // the trees stand until the moths' swarm covers the frame, and are gone when it has passed
     const treesP = state.phase === 'trees' ? state.t : state.phase === 'moths' && state.t < MOTHS.swap ? 1 : -1;
     trees?.update({ p: treesP, time: clock.elapsedTime, viewW, viewH, stir });
-    moths?.update({ p: state.phase === 'moths' ? state.t : -1, clock: swim, viewW, viewH });
+    moths?.update({ p: state.phase === 'moths' ? state.t : -1, clock: swim, viewW, viewH, trees });
 
     ui.update({ degrees: angle * 180 / Math.PI, showTitle: state.cycle === 0 && state.index === 0 && state.t < 0.25 });
     renderer.render(scene, camera);
