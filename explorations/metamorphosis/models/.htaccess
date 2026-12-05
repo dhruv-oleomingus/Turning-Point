@@ -1,0 +1,6 @@
+# The column's textures and model: phones and browsers check for a newer copy on every visit (a quick
+# "not modified" when nothing changed), so a repainted texture shows at once instead of after days.
+<IfModule mod_headers.c>
+  Header set Cache-Control "no-cache"
+  Header unset Expires
+</IfModule>

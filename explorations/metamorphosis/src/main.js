@@ -9,9 +9,9 @@
 //   reef   – the reef of art/COMPOSITE.psd: its back corals slide up in front of the column, its background
 //            slides up behind them and hides the column, the rest of the corals fill the picture, one
 //            fish weaves across between the layers; then all of it in reverse (reef.js)
-//   trees    – the same with the barks of TREES.psd (data/trees-psd/): the first barks rise, the background
-//            follows behind them, then the rest of the barks; they drift a little as you scroll; then all
-//            of it in reverse (reef.js, timing TREES)
+//   trees    – the barks of TREES.psd (data/trees-psd/) pop up one by one, back to front, while the green
+//            background grows in through the reaction–diffusion pattern; they drift a little as you scroll;
+//            then all of it in reverse (reef.js, timing TREES)
 // The column keeps turning throughout. More interludes can be added as phases.
 
 import * as THREE from 'three';
@@ -35,7 +35,12 @@ export const TIMELINE = {
 // the view: on a wide screen, at least heightM tall and widthM wide, then zoomed in by zoomLandscape;
 // on an upright screen (a phone), portraitWidthM wide (the column is about 6.3 m across its arms)
 const VIEW = { widthM: 12, heightM: 5, zoomLandscape: 2, portraitWidthM: 6 };
-const LIGHT = { sky: 1.35, key: 2.7, shadowMapPx: 2048 };
+const LIGHT = {
+  sky: 2.1, ground: 0x8f8a7d,   // the soft light all round (and how light it is from below)
+  key: 2.2,                     // the sun: a little less, so the shading is gentler
+  shadow: 0.55,                 // how dark its shadows are (1: full)
+  shadowMapPx: 2048,
+};
 const PAPER = 0xfbfaf6;
 
 const params = new URLSearchParams(location.search);
@@ -97,12 +102,13 @@ async function start() {
 
   const scene = new THREE.Scene();
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
-  scene.add(new THREE.HemisphereLight(0xf7f3ea, 0x4a473d, LIGHT.sky));
+  scene.add(new THREE.HemisphereLight(0xf7f3ea, LIGHT.ground, LIGHT.sky));
   const sun = new THREE.DirectionalLight(0xfffaf0, LIGHT.key);
   sun.castShadow = true;
   const sm = LOW ? LIGHT.shadowMapPx / 2 : LIGHT.shadowMapPx;
   sun.shadow.mapSize.set(sm, sm);
   sun.shadow.bias = -4e-4; sun.shadow.normalBias = 0.012; sun.shadow.radius = 3;
+  sun.shadow.intensity = LIGHT.shadow;
   scene.add(sun);
 
   const manager = new THREE.LoadingManager();
@@ -135,17 +141,20 @@ async function start() {
   ]);
   const school = new School(frame, spec.viewCentreY, fishTex, finTex, fishRig);
   school.behind = -(16 + structure.radius + 0.6);   // depth behind the column (the interludes sit 16 m in front of it)
-  let reef = null;
+  let reef = null, reveal = null;
   const loadReef = async () => {
     const reefLoader = new THREE.TextureLoader();
+    // the bold reaction–diffusion pattern the backgrounds grow in through (the reef's and the trees')
+    reveal = reveal || reefLoader.loadAsync('data/rd_reveal.webp').then((t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; return t; });
     const reefTex = (f) => reefLoader.loadAsync(`data/reef-psd/${f}${LOW ? '-lo' : ''}.${f === reefSpec.background ? 'jpg' : 'webp'}`);
-    const [reefBg, reefLayers, soloTex, soloFin] = await Promise.all([
+    const [reefBg, reefLayers, soloTex, soloFin, mask] = await Promise.all([
       reefTex(reefSpec.background),
       Promise.all(reefSpec.layers.map((L) => reefTex(L.file))),
       reefLoader.loadAsync(`data/fish/fish02${q}.webp`),            // the reef's fish has its own copies (its own colour)
       reefLoader.loadAsync(`data/fish/fish02-fin${q}.webp`),
+      reveal,
     ]);
-    reef = new Reef(frame, spec.viewCentreY, reefSpec, { background: reefBg, layers: reefLayers },
+    reef = new Reef(frame, spec.viewCentreY, reefSpec, { background: reefBg, layers: reefLayers, mask },
       { body: soloTex, fin: soloFin, rig: fishRig });
     scene.add(reef.group);
     if (window.tp) window.tp.reef = reef;
@@ -154,8 +163,9 @@ async function start() {
   const loadTrees = async () => {
     const loader = new THREE.TextureLoader();
     const tex = (f) => loader.loadAsync(`data/trees-psd/${f}${LOW ? '-lo' : ''}.${f === treesSpec.background ? 'jpg' : 'webp'}`);
-    const [bg, layers] = await Promise.all([tex(treesSpec.background), Promise.all(treesSpec.layers.map((L) => tex(L.file)))]);
-    trees = new Reef(frame, spec.viewCentreY, treesSpec, { background: bg, layers }, null, TREES);
+    const [bg, layers, mask] = await Promise.all([tex(treesSpec.background), Promise.all(treesSpec.layers.map((L) => tex(L.file))),
+      reveal || loader.loadAsync('data/rd_reveal.webp').then((t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; return t; })]);
+    trees = new Reef(frame, spec.viewCentreY, treesSpec, { background: bg, layers, mask }, null, TREES);
     scene.add(trees.group);
     if (window.tp) window.tp.trees = trees;
   };

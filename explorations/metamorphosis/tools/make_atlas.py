@@ -3,6 +3,8 @@
     python3 tools/make_atlas.py bake       # writes the paint-over files and the pattern fields
     python3 tools/make_atlas.py guides     # the face outlines over the current paint-over files
     python3 tools/make_atlas.py publish    # after painting: makes the site's textures from them
+    python3 tools/make_atlas.py phone      # after changing a desktop texture (models/textures_bold/hi/)
+                                           # directly: remakes the phone copies (lo/) from them
 
 The column is cut only where a paint-over file is transparent: paint transparency to perforate.
 (The field atlases are used only for the spread into the school, when the arms dissolve into lace.)
@@ -174,6 +176,14 @@ def publish():
         rgb.resize((SIZE // 2, SIZE // 2), Image.LANCZOS).save(os.path.join(HERE, f'models/textures_bold/lo/{name}.webp'), 'WEBP', quality=88, method=6)
         print('published', name)
 
+def phone():
+    # the phone textures, lo/ (1024), from the desktop ones, hi/ (2048), whichever way those were made
+    for path in sorted(os.listdir(os.path.join(HERE, 'models/textures_bold/hi'))):
+        if not path.endswith('.webp'): continue
+        im = Image.open(os.path.join(HERE, 'models/textures_bold/hi', path))
+        im.resize((im.width // 2, im.height // 2), Image.LANCZOS).save(os.path.join(HERE, 'models/textures_bold/lo', path), 'WEBP', quality=88, method=6)
+        print('phone copy', path)
+
 def guides():
     tris = load(); os.makedirs(os.path.join(HERE, 'art/atlas/guides'), exist_ok=True)
     for name, parts in sorted(tris.items()):
@@ -185,4 +195,4 @@ def guides():
 
 if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else 'bake'
-    {'bake': bake, 'guides': guides, 'publish': publish}[cmd]()
+    {'bake': bake, 'guides': guides, 'publish': publish, 'phone': phone}[cmd]()

@@ -20,7 +20,7 @@ export const LOOK = {
   cut: 1.01,           // the field's cut when not spreading: above 1, it cuts nothing (only the paint's
                        // transparency perforates). Lower it (e.g. 0.71) to cut the bold pattern too.
   spreadCut: 0.16,     // the field's cut at full spread (the holes merge into lace)
-  occlusion: 0.4,
+  occlusion: 0.25,
 };
 
 // Shared by the colour and the shadow materials.

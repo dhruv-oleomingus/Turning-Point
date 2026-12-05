@@ -28,9 +28,10 @@ COMPOSITIONS = {
         FIRST={1, 2, 3, 4, 5, 6}),
     'trees': dict(
         folder='data/trees-psd', json='trees.json',
-        NAMES={1: 'grey-birch', 2: 'shelf-fungus', 3: 'blue-trunk', 4: 'twig', 5: 'blue-trunk-2', 6: 'mossy-trunk',
-               7: 'pale-birch', 8: 'grey-branch', 9: 'twig-2', 10: 'pale-birch-2'},
-        LEAFY={4, 9},
+        NAMES={1: 'grey-birch', 2: 'sapling', 3: 'blue-trunk', 4: 'blue-trunk-2', 5: 'pale-birch', 6: 'grey-branch',
+               7: 'cream-birch', 8: 'fungus-trunk', 9: 'pale-birch-2', 10: 'twin-trunk', 11: 'shelf-fungus',
+               12: 'fungus-trunk-2', 13: 'sapling-2'},
+        LEAFY={2, 13},
         FIRST={1, 2, 3, 4, 5}),
 }
 

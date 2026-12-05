@@ -19,16 +19,16 @@
    "first": true
   },
   {
-   "file": "02-shelf-fungus",
-   "name": "shelf-fungus",
-   "psd": "Layer 5",
+   "file": "02-sapling",
+   "name": "sapling",
+   "psd": "Layer 28",
    "bbox": [
-    1443,
-    -8,
-    2159,
-    1723
+    1517,
+    -14,
+    1649,
+    1727
    ],
-   "leafy": false,
+   "leafy": true,
    "first": true
   },
   {
@@ -36,29 +36,16 @@
    "name": "blue-trunk",
    "psd": "Layer 4",
    "bbox": [
-    1842,
-    -139,
-    2528,
-    1761
+    1788,
+    -149,
+    2492,
+    1773
    ],
    "leafy": false,
    "first": true
   },
   {
-   "file": "04-twig",
-   "name": "twig",
-   "psd": "Layer 11",
-   "bbox": [
-    1741,
-    -249,
-    2111,
-    1867
-   ],
-   "leafy": true,
-   "first": true
-  },
-  {
-   "file": "05-blue-trunk-2",
+   "file": "04-blue-trunk-2",
    "name": "blue-trunk-2",
    "psd": "Layer 6",
    "bbox": [
@@ -71,20 +58,7 @@
    "first": true
   },
   {
-   "file": "06-mossy-trunk",
-   "name": "mossy-trunk",
-   "psd": "Layer 9",
-   "bbox": [
-    -56,
-    -31,
-    1012,
-    1909
-   ],
-   "leafy": false,
-   "first": false
-  },
-  {
-   "file": "07-pale-birch",
+   "file": "05-pale-birch",
    "name": "pale-birch",
    "psd": "Layer 10",
    "bbox": [
@@ -94,10 +68,10 @@
     1703
    ],
    "leafy": false,
-   "first": false
+   "first": true
   },
   {
-   "file": "08-grey-branch",
+   "file": "06-grey-branch",
    "name": "grey-branch",
    "psd": "Layer 12",
    "bbox": [
@@ -110,20 +84,33 @@
    "first": false
   },
   {
-   "file": "09-twig-2",
-   "name": "twig-2",
-   "psd": "Layer 16",
+   "file": "07-cream-birch",
+   "name": "cream-birch",
+   "psd": "Layer 22",
    "bbox": [
-    2251,
-    -101,
-    2687,
-    1723
+    450,
+    -53,
+    742,
+    1738
    ],
-   "leafy": true,
+   "leafy": false,
    "first": false
   },
   {
-   "file": "10-pale-birch-2",
+   "file": "08-fungus-trunk",
+   "name": "fungus-trunk",
+   "psd": "Layer 19",
+   "bbox": [
+    376,
+    -91,
+    1141,
+    1771
+   ],
+   "leafy": false,
+   "first": false
+  },
+  {
+   "file": "09-pale-birch-2",
    "name": "pale-birch-2",
    "psd": "Layer 14",
    "bbox": [
@@ -134,7 +121,59 @@
    ],
    "leafy": false,
    "first": false
+  },
+  {
+   "file": "10-twin-trunk",
+   "name": "twin-trunk",
+   "psd": "Layer 27",
+   "bbox": [
+    1822,
+    -185,
+    2208,
+    1710
+   ],
+   "leafy": false,
+   "first": false
+  },
+  {
+   "file": "11-shelf-fungus",
+   "name": "shelf-fungus",
+   "psd": "Layer 21",
+   "bbox": [
+    1559,
+    -43,
+    2126,
+    1745
+   ],
+   "leafy": false,
+   "first": false
+  },
+  {
+   "file": "12-fungus-trunk-2",
+   "name": "fungus-trunk-2",
+   "psd": "Layer 25",
+   "bbox": [
+    186,
+    -36,
+    596,
+    1710
+   ],
+   "leafy": false,
+   "first": false
+  },
+  {
+   "file": "13-sapling-2",
+   "name": "sapling-2",
+   "psd": "Layer 24",
+   "bbox": [
+    2312,
+    -14,
+    2444,
+    1727
+   ],
+   "leafy": true,
+   "first": false
   }
  ],
- "note": "From 56b6aa5e-TREES.psd, back to front. bbox = [x0, y0, x1, y1] in the document. first: rises before the background."
+ "note": "From 1a495ee5-TREES.psd, back to front. bbox = [x0, y0, x1, y1] in the document. first: rises before the background."
 }
