@@ -605,9 +605,10 @@
       case "event": {
         const d = fmtDate(it.date, it.time);
         return `<article class="box event ${span} ${d.past ? "is-past" : ""}">` +
-          `<div class="when"><span class="day">${d.day}</span><span class="mon">${d.mon}<br>${d.past ? "Past" : d.wk}${it.time ? ` · ${it.time}` : ""}</span></div>` +
-          `<div class="what"><h3>${it.title || ""}</h3>${it.place ? `<p class="place">${it.place}</p>` : ""}<p>${it.text || ""}</p></div>` +
-          `${it.link ? `<a class="act" href="${esc(it.link)}" target="_blank" rel="noopener">${it.linkLabel || "Details"} <span class="arrow">↗</span></a>` : "<span></span>"}</article>`;
+          `<div class="when"><span class="day">${d.day}</span><span class="mon">${d.mon}<br>${d.past ? "Past" : d.wk}${it.time || it.timeLabel ? ` · ${it.timeLabel || it.time}` : ""}</span></div>` +
+          `<div class="what"><h3>${it.title || ""}</h3>${it.place ? `<p class="place">${it.place}</p>` : ""}` +
+          `${it.medium || it.duration ? `<p class="facts">${[it.medium, it.duration].filter(Boolean).join(" · ")}</p>` : ""}<p>${it.text || ""}</p>${artistsHTML(it)}</div>` +
+          `${it.signup && !d.past ? signupHTML(it) : it.link ? `<a class="act" href="${esc(it.link)}" target="_blank" rel="noopener">${it.linkLabel || "Details"} <span class="arrow">↗</span></a>` : "<span></span>"}</article>`;
       }
       case "credits":
         return `<dl class="box credits ${span}">${(it.groups || []).map(g =>
@@ -620,6 +621,26 @@
       default:
         return "";
     }
+  }
+
+  // an event's artists (a bio opens from each name) and its sign-up form: js/events.js works them
+  function artistsHTML(it) {
+    const list = (it.artists || []).filter(a => a.name);
+    if (!list.length && !it.artistsNote) return "";
+    const paras = s => String(s).split(/\n\s*\n/).map(p => `<p>${p}</p>`).join("");
+    return `<div class="artists"><h4>Artists</h4><ul>${list.map(a => a.bio
+      ? `<li><button class="artist__name" type="button" aria-expanded="false">${a.name}</button><div class="bio">${paras(a.bio)}</div></li>`
+      : `<li>${a.name}</li>`).join("")}${it.artistsNote ? `<li class="artists__note">${it.artistsNote}</li>` : ""}</ul></div>`;
+  }
+  function signupHTML(it) {
+    if (!SITE.signupUrl) return `<div class="signup-box"><h4>Sign up</h4><p>Sign-up opens soon.</p></div>`;
+    return `<div class="signup-box"><h4>Sign up</h4><form class="signup" novalidate data-event="${esc(it.title)}" data-date="${esc(it.date)}">` +
+      `<label>Name<input name="name" type="text" autocomplete="name" maxlength="120" required></label>` +
+      `<label>Email<input name="email" type="email" autocomplete="email" maxlength="200"></label>` +
+      `<label>Phone<input name="phone" type="tel" autocomplete="tel" maxlength="40"></label>` +
+      `<label class="signup__trap" aria-hidden="true">Website<input name="website" type="text" tabindex="-1" autocomplete="off"></label>` +
+      `<p class="signup__note">An email or a phone number is enough. We’ll use them only to contact you about this event.</p>` +
+      `<button type="submit">Sign up</button><p class="signup__msg" role="status"></p></form></div>`;
   }
 
   function logosHTML(it, cls) {

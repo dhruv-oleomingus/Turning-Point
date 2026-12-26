@@ -27,6 +27,7 @@ window.SITE = {
       "url": "https://www.instagram.com/anant_national_university/"
     }
   ],
+  "signupUrl": "https://script.google.com/macros/s/AKfycbzqgU1U9W0ylQUTllF8WZ5mwE4CyuvI55rs8ZarHnU-1hZhILhSs_yCKIqe1-c4q5iBTA/exec",
   "sections": [
     {
       "id": "explore",
@@ -349,39 +350,39 @@ window.SITE = {
       "id": "events",
       "label": "Events",
       "heading": "UPCOMING EVENTS",
-      "comingSoon": true,
       "lede": "Walk-throughs, Performances and Readings at the installation during the Biennale.",
       "items": [
         {
           "type": "event",
           "span": 4,
-          "date": "2026-12-12",
-          "time": "17:00",
-          "title": "Event title (placeholder)",
-          "place": "Venue, New Delhi",
-          "text": "Placeholder. A short description of the event — who is speaking, what happens, whether registration is needed.",
-          "link": "#",
-          "linkLabel": "Details"
-        },
-        {
-          "type": "event",
-          "span": 4,
-          "date": "2026-12-19",
-          "time": "11:00",
-          "title": "Event title (placeholder)",
-          "place": "Venue, New Delhi",
-          "text": "Placeholder. A workshop or a walk-through with the team that built the columns.",
-          "link": "#",
-          "linkLabel": "Register"
-        },
-        {
-          "type": "event",
-          "span": 4,
-          "date": "2027-01-09",
-          "time": "16:00",
-          "title": "Event title (placeholder)",
-          "place": "Venue, New Delhi",
-          "text": "Placeholder.",
+          "date": "2027-01-16",
+          "time": "17:30",
+          "timeLabel": "5.30 pm onwards",
+          "title": "Dynamic Equilibrium",
+          "medium": "Performance",
+          "duration": "35 to 45 mins",
+          "place": "Purana Qila (Turning Point, near Humayun Darwaza)",
+          "text": "Dynamic Equilibrium is a collaborative performance that inquires into the nature of dynamic equilibrium and how it percolates in various facets of everyday life. Balance is dynamic and artists through multiple lenses look at the nature of their relationships with self, other and cosmos. Artists in the performance take the opportunity to share and inquire collectively. Artists use spoken word, movement and text as language of performance.",
+          "artists": [
+            {
+              "name": "Tamar Raban",
+              "bio": "Tamar Raban works in the fields of visual art, theatre, performance art, video and film art. Her works have been presented in Israel and internationally at festivals, theatres, galleries, museums, Shelter 209, and Performance Art Platform. Since 2015 she has been also creating works in collaboration with Ernesto Levy.\n\nSelected venues and festivals (partial list): Acre Festival, Israel Festival, Art Focus, Vienna Festival, Zurich Festival, Kampnagel (Hamburg), FFT Theatre (Düsseldorf), Tbilisi Festival, Prague Castle, Venice Biennale (within the Artists’ Museum framework), Thessaloniki Biennale.\n\nMuseums (partial list): Haifa Museum of Art; Israel Museum, Jerusalem; Herzliya Museum of Contemporary Art; Yanco Dada Museum, Ein Hod; Ramat Gan Museum of Israeli Art; Mishkan Museum of Art, Ein Harod; Museum of Contemporary Art, Uppsala; Chopo Museum, Mexico City; Changjiang Contemporary Museum, Chongqing; JinYue Museum, Chengdu."
+            },
+            {
+              "name": "Vijay Sekhon",
+              "bio": "Vijay Sekhon (PhD) is Associate Professor at Anant National University, where he leads the Interaction Design department. He is an artist working in the field of visual art, performance art, video and film. He has performed and exhibited internationally including Israel, Switzerland, South Korea, Malaysia and USA. His work can be found in several private collections as well as Black Kit Performance art archive (Cologne).\n\nSekhon’s work explores everyday life delving into inquiries of relationship between self, other and cosmos at large. Vijay holds MFA in Painting from M.S. University, MPS from ITP, Tisch School of the Arts, New York University and PhD in Dynamic Equilibrium, an interdisciplinary study of Yoga and Art from Lakulish Yoga University."
+            },
+            {
+              "name": "Srikanta Paul",
+              "bio": "Srikanta Paul is a visual and multidisciplinary artist, printmaker and art educator based in Ahmedabad. He holds a Master of Fine Arts in Graphics Printmaking from Maharaja Sayajirao University, Baroda, and a Bachelor of Visual Arts in Painting from Rabindra Bharati University. He is currently an Associate Professor at Anant National University, Ahmedabad, and has previously taught at Rabindra Bharati University and the Institute of Fine Arts, Modinagar.\n\nA recipient of the National Scholarship from the Government of India (2001–2003) and the Rajya Charukala Parshad Award (2015), Srikanta Paul has participated in numerous international exhibitions and biennales, including the currently ongoing Bengal Biennale (2026), 19th Asian Art Biennale Bangladesh, exhibitions in the Netherlands, Norway, Turkey, New York, New Zealand, Egypt, and Finland.\n\nHis practice combines contemporary printmaking with community engagement, leading art projects focused on autism awareness, mental health, and cultural heritage. He has exhibited widely across India and abroad and remains an active member of the Society of Contemporary Artists, Kolkata."
+            },
+            {
+              "name": "Piyush Thakkar",
+              "bio": "Piyush Thakkar is a Gujarati poet, visual artist, art writer, and art educator. He holds a Master of Arts (Fine) in Painting from the Faculty of Fine Arts, The Maharaja Sayajirao University of Baroda, Vadodara, and is pursuing his PhD at MGM University, Chhatrapati Sambhajinagar. He is currently an Assistant Professor in the Department of Visual Arts at Anant National University, Ahmedabad. Previously, he taught at the Faculty of Fine Arts, The Maharaja Sayajirao University of Baroda.\n\nHis artistic and research interests include drawing, contemporary art, and early twentieth-century art practices in Gujarat. He has exhibited his artworks in solo and group exhibitions across India and published essays on contemporary art in Gujarati, Hindi, and English.\n\nHis poems have been translated into several languages. His poetry collections include <em>Lakhun Chhun…</em> (2015) and <em>Dhimu Tabakto Bhukharo Kolso</em> (2025). He also translated eminent Hindi poet Arun Kamal’s <em>Naye Ilaka-mein</em> into Gujarati as <em>Nava Ilaka-maan</em> (2024)."
+            }
+          ],
+          "artistsNote": "with students of Anant National University",
+          "signup": true,
           "link": "",
           "linkLabel": ""
         }

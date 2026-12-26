@@ -66,7 +66,7 @@ Opening a section slides the pattern rows away, row by row, and the strip turns 
 |---|---|
 | **Explore** | Five exploration cards in a sideways-scrolling row, in this order: 01 Perforation, 02 Emergence, 03 Metamorphosis, 04 Confluence, 05 Flux. Each opens its own page. |
 | **Structure** | Structure & Process: a large image carousel with a text column. Visualisations; then **Assembly** — photographs and two short silent clips of the columns going up on site (`assets/img/assembly/`, `assets/video/assembly-*.mp4`); then the pattern study, the growth video, and fabrication photographs. |
-| **Events** | Walk-throughs, performances and readings (dates, places, registration links). The current entries are placeholders. |
+| **Events** | Walk-throughs, performances and readings. An event can list its artists, whose bios open on hover (on a tap, on phones), and carry a sign-up form that saves names, emails and phone numbers to a Google Sheet: `js/events.js`, set up as in `tools/signup-sheet/README.md`. Until its URL is set, the form's place says “Sign-up opens soon.” |
 | **Credits** | The team, grouped by role; links (Instagram, Anant University, India Art Biennale); and the two logos. The logos can be placed anywhere on the page in the layout editor. |
 
 Text items, images, carousels, videos, embeds, events, credits, links and logos can be added to any section in the content editor.

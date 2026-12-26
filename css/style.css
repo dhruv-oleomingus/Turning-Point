@@ -588,6 +588,43 @@ figcaption .fig { font-family: var(--serif); font-style: italic; font-size: 1.25
 .event .arrow { display: inline-block; transition: transform calc(.25s / var(--speed)) var(--ease-out); }
 .event .act:hover .arrow { transform: translateX(.4em); }
 .event.is-past { opacity: .45; }
+/* an event's artists, their bios, and the sign-up form (js/events.js) */
+.event .facts { margin: 0 0 .7em; }
+.event h4, .biocard h4 { margin: 0 0 .35em; font-family: var(--display); font-style: italic; font-weight: 700; font-size: 1.15em; line-height: 1.2; color: var(--ink); }
+.artists { margin-top: 1.1em; }
+.artists ul { list-style: none; margin: 0; padding: 0; }
+.artists li { margin: 0 0 .25em; }
+.artist__name {
+  font: inherit; color: var(--ink); text-align: left; background: none; border: 0; padding: .1em 0; cursor: pointer;
+  text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: .25em;
+}
+.artist__name:hover, .artist__name[aria-expanded="true"] { color: var(--accent); }
+.bio { display: none; }
+.biocard {
+  position: fixed; z-index: 60; width: min(480px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow-y: auto;
+  padding: 1.1em 1.3em; background: var(--paper); color: var(--ink); border: 1px solid var(--ink);
+  font-family: var(--text); font-size: clamp(14px, .82vw, 18px); line-height: 1.42;
+}
+.biocard[hidden] { display: none; }
+.biocard p, .bio p { margin: 0 0 .7em; }
+.biocard p:last-child { margin-bottom: 0; }
+.signup label { display: block; margin: 0 0 .7em; }
+.signup input {
+  display: block; width: 100%; box-sizing: border-box; margin-top: .15em; padding: .4em .1em;
+  font: inherit; font-size: max(16px, 1em); color: var(--ink); background: transparent; border: 0; border-bottom: 1px solid var(--ink); border-radius: 0;
+}
+.signup input:focus { outline: 0; border-bottom-color: var(--accent); box-shadow: 0 1px 0 var(--accent); }
+.signup input[aria-invalid="true"] { border-bottom-color: #b3261e; box-shadow: 0 1px 0 #b3261e; }
+.signup__trap { position: absolute; left: -9999px; }
+.signup button {
+  margin-top: .9em; padding: .45em 1.1em; font-family: var(--display); font-style: italic; font-weight: 700; font-size: 1.1em;
+  color: var(--ink); background: transparent; border: 1px solid var(--ink); border-radius: 0; cursor: pointer;
+}
+.signup button:hover, .signup button:focus-visible { background: var(--ink); color: var(--paper); }
+.signup button:disabled { opacity: .5; cursor: default; }
+.signup__msg { min-height: 1.4em; padding-top: .5em; }
+.event .signup__msg.is-error { color: #b3261e; }
+.signup__done:focus { outline: 0; }
 .event.is-past .day { color: var(--soft); }
 
 /* credits + links */
@@ -904,6 +941,9 @@ figcaption .fig { font-family: var(--serif); font-style: italic; font-size: 1.25
   .event { grid-template-columns: 1fr; row-gap: .4em; }
   .event .what { grid-column: 1; }
   .event .act { justify-self: start; margin-top: .4em; }
+  .event .signup-box { margin-top: 1.4em; }
+  .artist__name { padding: .45em 0; }
+  .artists li.is-open .bio { display: block; padding: .3em 0 .6em; }
   .credits, .span-3.credits, .span-4.credits { columns: 1; }
   .skip-hint { display: none; }
 }
@@ -1169,6 +1209,7 @@ figcaption .fig, .cz__cap .fig, .card .num, .event .day {
   .event .when { grid-column: 1 / 4; }
   .event .what { grid-column: 4 / 11; padding-right: var(--hg); }
   .event .act { grid-column: 11 / 15; font-size: calc(.24 * var(--u)); }
+  .event .signup-box { grid-column: 11 / 15; padding-right: var(--hg); }
   .event .day { font-size: calc(.9 * var(--u)); }
   .event h3 { font-size: calc(.3 * var(--u)); }
   .event .mon, .event .place { font-size: calc(.16 * var(--u)); }

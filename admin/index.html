@@ -217,7 +217,7 @@
     video:   { label: "Video", fields: [["span", "span"], ["src", "media:video", "Video file (.mp4)"], ["poster", "media:image", "Poster image"], ["caption", "html1", "Caption"], ["ratio", "text", "Aspect ratio (w/h)"], ["autoplay", "bool", "Play silently on a loop (no controls)"]] },
     embed:   { label: "Embed", fields: [["span", "span"], ["src", "url", "Embed URL (YouTube: https://www.youtube.com/embed/ID)"], ["caption", "html1", "Caption"], ["ratio", "text", "Aspect ratio (w/h)"]] },
     project: { label: "Exploration", fields: [["index", "text", "Number"], ["title", "text", "Title"], ["text", "html1", "Description"], ["href", "text", "Page (e.g. explorations/flux/index.html) — empty = forthcoming"], ["thumb", "media:image", "Thumbnail (portrait, 3:5)"], ["status", "text", "Status label (e.g. In progress)"], ["newTab", "bool", "Open in a new tab"]] },
-    event:   { label: "Event", fields: [["span", "span"], ["date", "date", "Date"], ["time", "time", "Time"], ["title", "text", "Title"], ["place", "text", "Place"], ["text", "html1", "Description"], ["link", "url", "Link"], ["linkLabel", "text", "Link label (e.g. Register)"]] },
+    event:   { label: "Event", fields: [["span", "span"], ["date", "date", "Date"], ["time", "time", "Time"], ["timeLabel", "text", "Time as shown (e.g. 5.30 pm onwards) — empty: the time above"], ["title", "text", "Title"], ["place", "text", "Place"], ["medium", "text", "Medium"], ["duration", "text", "Duration"], ["text", "html1", "Description"], ["artists", "artists"], ["artistsNote", "text", "Line after the artists"], ["signup", "bool", "Sign-up form, until the day has passed (needs the web app URL under Title, intro & links)"], ["link", "url", "Link"], ["linkLabel", "text", "Link label (e.g. Register)"]] },
     credits: { label: "Credits", fields: [["span", "span"], ["groups", "groups"]] },
     links:   { label: "Links", fields: [["span", "span"], ["title", "text", "Heading"], ["links", "pairs:label:url"]] },
     logos:   { label: "Logos", fields: [["span", "span"], ["title", "text", "Heading"], ["logos", "logos"]] }
@@ -322,6 +322,16 @@
           ctl(obj.logos, i)))),
         h("div", {}, h("button", { class: "btn small", type: "button", onclick: () => { obj.logos.push({ src: "", alt: "", url: "" }); setDirty(); renderMain(); } }, "+ Add logo")));
     }
+    if (kind === "artists") {   // an event's artists: the bio opens from the name
+      const list = obj.artists || [];
+      return h("div", { class: "field full" }, h("label", {}, "Artists — the bio shows on hover; a blank line starts a new paragraph"),
+        h("div", { class: "list" }, list.map((a, i) => h("div", { class: "row" },
+          h("div", { class: "grid", style: "grid-template-columns: 1fr 2fr" },
+            h("input", { type: "text", value: a.name || "", placeholder: "Name", oninput: e => { a.name = e.target.value; setDirty(); } }),
+            h("textarea", { rows: 5, value: a.bio || "", placeholder: "Bio", oninput: e => { a.bio = e.target.value; setDirty(); } })),
+          ctl(list, i)))),
+        h("div", {}, h("button", { class: "btn small", type: "button", onclick: () => { (obj.artists = list).push({ name: "", bio: "" }); setDirty(); renderMain(); } }, "+ Add artist")));
+    }
     if (kind.startsWith("pairs")) {
       const [, a, b] = kind.split(":");
       obj[key] = obj[key] || [];
@@ -413,6 +423,10 @@
     main.append(h("hr"), h("h3", {}, "Social links (shown beside the title)"));
     data.socials = data.socials || [];
     main.append(fieldEl(data, "socials", "pairs:label:url", " "));
+
+    main.append(h("hr"), h("h3", {}, "Event sign-up"),
+      h("p", { class: "sub", html: "The Google Apps Script web app that saves sign-ups to a Google Sheet (steps: <code>tools/signup-sheet/README.md</code>). Empty: events say “Sign-up opens soon.”" }));
+    main.append(fieldEl(data, "signupUrl", "url", "Web app URL (ends in /exec)"));
 
     // texts added and positioned in the layout editor (admin/layout.html)
     if ((data.texts || []).length) {
