@@ -285,7 +285,7 @@
   }
   html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) > .panel::after {
     content: ""; position: absolute; left: 0; width: 1px; height: 1px;
-    top: calc(62 * var(--u));
+    top: calc(78.4 * var(--u));
   }
   html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) > .panel {   /* Section (.panel): columns 1–14, rows 2–8 (lifted 1 for the heading above it) */
     left: calc(var(--pl) + .5 * var(--u));
@@ -357,68 +357,68 @@
     --tp-scale: 1;
     --tp-seed: visit;
   }
-  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="kpi76jz"] {   /* 2 · text — Four columns in dynamic balance: columns 1–5, rows 9–16 */
+  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="kpi76jz"] {   /* 12 · text — Four columns in dynamic balance: columns 1–5, rows 25–32 */
     position: absolute; margin: 0; padding: 0; grid-column: auto;
     left: 0;
-    top: calc(8 * var(--u));
+    top: calc(24.4 * var(--u));
     width: calc(4.5 * var(--u));
   }
-  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="ku4vko6"] {   /* 3 · carousel — 3 images: columns 6–14, rows 9–15 */
+  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="ku4vko6"] {   /* 13 · carousel — 3 images: columns 6–14, rows 25–32 */
     position: absolute; margin: 0; padding: 0; grid-column: auto;
     left: calc(4.75 * var(--u));
-    top: calc(8 * var(--u));
+    top: calc(24.4 * var(--u));
     width: calc(8.75 * var(--u));
   }
   html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="ku4vko6"] .media {
     aspect-ratio: auto;
     height: calc(6.188 * var(--u));
   }
-  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="k4qmry4"] {   /* 4 · text — Pattern: columns 1–8, rows 17–20 */
+  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="k4qmry4"] {   /* 14 · text — Pattern: columns 1–8, rows 33–36 */
     position: absolute; margin: 0; padding: 0; grid-column: auto;
     left: calc(.05 * var(--u));
-    top: calc(15.5 * var(--u));
+    top: calc(31.9 * var(--u));
     width: calc(6.7 * var(--u));
   }
-  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="k619fbz"] {   /* 5 · image — Pattern study — the full-height patter: columns 1–14, rows 20–31 */
+  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="k619fbz"] {   /* 15 · image — Pattern study — the full-height patter: columns 1–14, rows 36–47 */
     position: absolute; margin: 0; padding: 0; grid-column: auto;
     left: calc(.05 * var(--u));
-    top: calc(18.5 * var(--u));
+    top: calc(34.9 * var(--u));
     width: calc(13.45 * var(--u));
   }
   html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="k619fbz"] .media {
     aspect-ratio: auto;
     height: calc(11.437 * var(--u));
   }
-  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="koi3v2i"] {   /* 6 · video — Growth of the pattern (reaction–diffus: columns 1–5, rows 32–36 */
+  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="koi3v2i"] {   /* 16 · video — Growth of the pattern (reaction–diffus: columns 1–5, rows 48–52 */
     position: absolute; margin: 0; padding: 0; grid-column: auto;
     left: 0;
-    top: calc(30.5 * var(--u));
+    top: calc(46.9 * var(--u));
     width: calc(4.5 * var(--u));
   }
   html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="koi3v2i"] .media {
     aspect-ratio: auto;
     height: calc(4.314 * var(--u));
   }
-  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="ks4exhw"] {   /* 7 · text — Fabrication: columns 11–14, rows 32 */
+  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="ks4exhw"] {   /* 17 · text — Fabrication: columns 11–14, rows 48–49 */
     position: absolute; margin: 0; padding: 0; grid-column: auto;
     left: calc(9.8 * var(--u));
-    top: calc(30.5 * var(--u));
+    top: calc(46.9 * var(--u));
     width: calc(3.7 * var(--u));
   }
-  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="kbjhoan"] {   /* 8 · carousel — 7 images: columns 1–13, rows 37–44 */
+  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="kbjhoan"] {   /* 18 · carousel — 7 images: columns 1–13, rows 53–61 */
     position: absolute; margin: 0; padding: 0; grid-column: auto;
     left: 0;
-    top: calc(35.5 * var(--u));
+    top: calc(51.9 * var(--u));
     width: calc(12.5 * var(--u));
   }
   html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="kbjhoan"] .media {
     aspect-ratio: auto;
     height: calc(7.986 * var(--u));
   }
-  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="kncgvxe"] {   /* 9 · text: columns 7–14, rows 33–35 */
+  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="kncgvxe"] {   /* 19 · text: columns 7–14, rows 49–52 */
     position: absolute; margin: 0; padding: 0; grid-column: auto;
     left: calc(5.5 * var(--u));
-    top: calc(31.5 * var(--u));
+    top: calc(47.9 * var(--u));
     width: calc(8 * var(--u));
   }
   html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="khzarhv"] {   /* 1 · carousel — 2 images: columns 1–12, rows 2–8 */
@@ -431,20 +431,116 @@
     aspect-ratio: auto;
     height: calc(6.257 * var(--u));
   }
-  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="kiakk43"] {   /* 10 · carousel — 2 images: columns 1–13, rows 45–53 */
+  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="ka7rjxp"] {   /* 2 · text — Assembly: columns 1–5, rows 9–11 */
     position: absolute; margin: 0; padding: 0; grid-column: auto;
     left: 0;
-    top: calc(44 * var(--u));
+    top: calc(8 * var(--u));
+    width: calc(4.5 * var(--u));
+  }
+  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="k4d6o2t"] {   /* 3 · video — Lowering a box into place at night.: columns 6–14, rows 9–14 */
+    position: absolute; margin: 0; padding: 0; grid-column: auto;
+    left: calc(4.75 * var(--u));
+    top: calc(8 * var(--u));
+    width: calc(8.75 * var(--u));
+  }
+  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="k4d6o2t"] .media {
+    aspect-ratio: auto;
+    height: calc(4.922 * var(--u));
+  }
+  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="kqs0q64"] {   /* 4 · image — Stacking the first layers.: columns 1–5, rows 11–14 */
+    position: absolute; margin: 0; padding: 0; grid-column: auto;
+    left: 0;
+    top: calc(10.392 * var(--u));
+    width: calc(4.5 * var(--u));
+  }
+  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="kqs0q64"] .media {
+    aspect-ratio: auto;
+    height: calc(2.53 * var(--u));
+  }
+  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="kza5vzb"] {   /* 5 · image — The base frame and steel posts.: columns 1–4, rows 15–19 */
+    position: absolute; margin: 0; padding: 0; grid-column: auto;
+    left: 0;
+    top: calc(13.6 * var(--u));
+    width: calc(3.4 * var(--u));
+  }
+  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="kza5vzb"] .media {
+    aspect-ratio: auto;
+    height: calc(4.533 * var(--u));
+  }
+  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="kyxyxx8"] {   /* 6 · image — Working through the night.: columns 5–7, rows 15–19 */
+    position: absolute; margin: 0; padding: 0; grid-column: auto;
+    left: calc(3.65 * var(--u));
+    top: calc(13.6 * var(--u));
+    width: calc(2.55 * var(--u));
+  }
+  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="kyxyxx8"] .media {
+    aspect-ratio: auto;
+    height: calc(4.533 * var(--u));
+  }
+  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="k7e94ie"] {   /* 7 · image — A layer on its way up.: columns 7–11, rows 15–19 */
+    position: absolute; margin: 0; padding: 0; grid-column: auto;
+    left: calc(6.45 * var(--u));
+    top: calc(13.6 * var(--u));
+    width: calc(3.4 * var(--u));
+  }
+  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="k7e94ie"] .media {
+    aspect-ratio: auto;
+    height: calc(4.533 * var(--u));
+  }
+  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="k000ye9"] {   /* 8 · image — Setting a layer.: columns 11–14, rows 15–19 */
+    position: absolute; margin: 0; padding: 0; grid-column: auto;
+    left: calc(10.1 * var(--u));
+    top: calc(13.6 * var(--u));
+    width: calc(3.4 * var(--u));
+  }
+  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="k000ye9"] .media {
+    aspect-ratio: auto;
+    height: calc(4.533 * var(--u));
+  }
+  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="kgf2rhd"] {   /* 9 · image — The columns rising.: columns 1–8, rows 20–25 */
+    position: absolute; margin: 0; padding: 0; grid-column: auto;
+    left: 0;
+    top: calc(18.75 * var(--u));
+    width: calc(6.55 * var(--u));
+  }
+  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="kgf2rhd"] .media {
+    aspect-ratio: auto;
+    height: calc(4.913 * var(--u));
+  }
+  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="k8wv29u"] {   /* 10 · video — A layer lowered onto the column.: columns 8–11, rows 20–25 */
+    position: absolute; margin: 0; padding: 0; grid-column: auto;
+    left: calc(6.8 * var(--u));
+    top: calc(18.75 * var(--u));
+    width: calc(2.764 * var(--u));
+  }
+  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="k8wv29u"] .media {
+    aspect-ratio: auto;
+    height: calc(4.913 * var(--u));
+  }
+  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="kxzigsi"] {   /* 11 · image — Nearly complete, at night.: columns 11–14, rows 20–25 */
+    position: absolute; margin: 0; padding: 0; grid-column: auto;
+    left: calc(9.814 * var(--u));
+    top: calc(18.75 * var(--u));
+    width: calc(3.686 * var(--u));
+  }
+  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="kxzigsi"] .media {
+    aspect-ratio: auto;
+    height: calc(4.913 * var(--u));
+  }
+  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="kiakk43"] {   /* 20 · carousel — 2 images: columns 1–13, rows 61–69 */
+    position: absolute; margin: 0; padding: 0; grid-column: auto;
+    left: 0;
+    top: calc(60.4 * var(--u));
     width: calc(12.5 * var(--u));
   }
   html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="kiakk43"] .media {
     aspect-ratio: auto;
     height: calc(7.987 * var(--u));
   }
-  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="k68glyq"] {   /* 11 · carousel — 2 images: columns 1–13, rows 54–61 */
+  html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="k68glyq"] {   /* 21 · carousel — 2 images: columns 1–13, rows 70–78 */
     position: absolute; margin: 0; padding: 0; grid-column: auto;
     left: 0;
-    top: calc(52.513 * var(--u));
+    top: calc(68.913 * var(--u));
     width: calc(12.5 * var(--u));
   }
   html.is-panel .frame:has(> .panel:not(.is-feat):not(.is-cards)[data-sec="structure"]) .panel > .box[data-key="k68glyq"] .media {

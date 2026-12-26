@@ -108,6 +108,96 @@ window.SITE = {
         {
           "type": "text",
           "span": 1,
+          "title": "Assembly",
+          "body": "<p>On site, the base frames and steel posts went in first. The folded boxes were then lifted into place by crane, layer by layer, each turned slightly from the one below, and fixed from the scaffold, by day and through the night.</p>",
+          "key": "ka7rjxp"
+        },
+        {
+          "type": "video",
+          "span": 3,
+          "ratio": "1280/720",
+          "src": "assets/video/assembly-night.mp4",
+          "poster": "assets/video/assembly-night-poster.jpg",
+          "caption": "Lowering a box into place at night.",
+          "autoplay": true,
+          "key": "k4d6o2t"
+        },
+        {
+          "type": "image",
+          "span": 2,
+          "ratio": "1800/1012",
+          "src": "assets/img/assembly/assembly-03-night-stacking.jpg",
+          "alt": "Workers stacking the first perforated layers at night, beside a scaffold tower",
+          "caption": "Stacking the first layers.",
+          "key": "kqs0q64"
+        },
+        {
+          "type": "image",
+          "span": 1,
+          "ratio": "1200/1600",
+          "src": "assets/img/assembly/assembly-01-posts.jpg",
+          "alt": "Steel posts standing on the base frame, with a crane and workers",
+          "caption": "The base frame and steel posts.",
+          "key": "kza5vzb"
+        },
+        {
+          "type": "image",
+          "span": 1,
+          "ratio": "900/1600",
+          "src": "assets/img/assembly/assembly-02-night-scaffold.jpg",
+          "alt": "Workers on a scaffold tower placing layers at night",
+          "caption": "Working through the night.",
+          "key": "kyxyxx8"
+        },
+        {
+          "type": "image",
+          "span": 1,
+          "ratio": "1200/1600",
+          "src": "assets/img/assembly/assembly-04-crane-lift.jpg",
+          "alt": "A crane lifting a perforated box towards a worker on a ladder",
+          "caption": "A layer on its way up.",
+          "key": "k7e94ie"
+        },
+        {
+          "type": "image",
+          "span": 1,
+          "ratio": "1200/1600",
+          "src": "assets/img/assembly/assembly-05-setting-a-layer.jpg",
+          "alt": "A worker setting a layer on the stepped column as a crane lowers another",
+          "caption": "Setting a layer.",
+          "key": "k000ye9"
+        },
+        {
+          "type": "image",
+          "span": 2,
+          "ratio": "1800/1350",
+          "src": "assets/img/assembly/assembly-06-columns-rising.jpg",
+          "alt": "Workers on the stepped edge of a rising column, beside a scaffold",
+          "caption": "The columns rising.",
+          "key": "kgf2rhd"
+        },
+        {
+          "type": "video",
+          "span": 1,
+          "ratio": "720/1280",
+          "src": "assets/video/assembly-day.mp4",
+          "poster": "assets/video/assembly-day-poster.jpg",
+          "caption": "A layer lowered onto the column.",
+          "autoplay": true,
+          "key": "k8wv29u"
+        },
+        {
+          "type": "image",
+          "span": 1,
+          "ratio": "1200/1600",
+          "src": "assets/img/assembly/assembly-07-nearly-complete.jpg",
+          "alt": "The columns lit at night, nearly complete, with a scaffold beside them",
+          "caption": "Nearly complete, at night.",
+          "key": "kxzigsi"
+        },
+        {
+          "type": "text",
+          "span": 1,
           "title": "Four columns in dynamic balance",
           "body": "<p>Each column is a stack of folded Cor-ten steel boxes, every layer rotated slightly from the one below so that the column turns as it rises. W</p><p>Turning point - title comes from Fritjof Capra’s 1982 book by the same name, and the installation tries to hold together the idea that life pulsates in every single thing all the time, it is for us to explore and learn its many phenomena and celebrate its complexity. The work is not a meant to be a finite resolution of such explorations but a site that opens them up to study and reflection.\n</p>",
           "key": "kpi76jz"

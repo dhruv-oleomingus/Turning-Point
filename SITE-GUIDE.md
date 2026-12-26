@@ -65,7 +65,7 @@ Opening a section slides the pattern rows away, row by row, and the strip turns 
 | Section | What it holds |
 |---|---|
 | **Explore** | Five exploration cards in a sideways-scrolling row, in this order: 01 Perforation, 02 Emergence, 03 Metamorphosis, 04 Confluence, 05 Flux. Each opens its own page. |
-| **Structure** | Structure & Process: a large image carousel with a text column. Visualisations, the pattern study, the growth video, and fabrication photographs. |
+| **Structure** | Structure & Process: a large image carousel with a text column. Visualisations; then **Assembly** — photographs and two short silent clips of the columns going up on site (`assets/img/assembly/`, `assets/video/assembly-*.mp4`); then the pattern study, the growth video, and fabrication photographs. |
 | **Events** | Walk-throughs, performances and readings (dates, places, registration links). The current entries are placeholders. |
 | **Credits** | The team, grouped by role; links (Instagram, Anant University, India Art Biennale); and the two logos. The logos can be placed anywhere on the page in the layout editor. |
 
@@ -146,8 +146,8 @@ A plate of square modules grouped into blocks, each with its own density.
 - **The patterns.** Densities are Open (10% of blocks, scale 0.6), Medium (40%, scale 0.75) and Dense (the rest, scale 1). Each block is cut from two textures that cut into each other, bamboo and coral, each shuffled into a patchwork. In half the blocks the two are swapped. Outline blocks stay white.
 - **Growing.** Tap to start a pattern and drag from it to stretch it. Pulling it across a square's edge makes that square join the block you came from.
 - **Play.** A line crosses the plate and every cut shape sounds once.
-  - Rows play in pairs, from the top: pluck, keys, bass, and round again.
-  - Each shape sounds higher the higher it sits in its pair.
+  - The sounds are drums, made in the browser (no recordings). Rows play in pairs, from the top: hi-hat, snare, tom, kick, and round again.
+  - The higher a shape sits in its pair, the more open the hi-hat, the higher the tom and the kick; the snare goes from a clap (top) through a snare to a rimshot (bottom).
   - Outline blocks are silent.
 - **Postcard.** The plate, re-rendered at print size.
 

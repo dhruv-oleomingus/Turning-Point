@@ -67,10 +67,11 @@
       <button type="button" id="play" aria-pressed="false">Play</button>
       <span id="tempo" aria-live="off"></span>
     </span>
-    <span class="grp" aria-label="Voices go by pairs of rows, marked beside the plate: pluck, keys, bass, and round again; outlined squares are silent">
-      <span class="key" style="--c:#e4572e"><i></i>Pluck</span>
-      <span class="key" style="--c:#3fa7c9"><i></i>Keys</span>
-      <span class="key" style="--c:#6a4fa3"><i></i>Bass</span>
+    <span class="grp" aria-label="Drums go by pairs of rows, marked beside the plate: hi-hat, snare, tom, kick, and round again; outlined squares are silent">
+      <span class="key" style="--c:#3fa7c9"><i></i>Hi-hat</span>
+      <span class="key" style="--c:#e4572e"><i></i>Snare</span>
+      <span class="key" style="--c:#e0a526"><i></i>Tom</span>
+      <span class="key" style="--c:#6a4fa3"><i></i>Kick</span>
       <span class="key ring"><i></i>Outline · silent</span>
     </span>
     <button type="button" id="clear">Clear</button>
@@ -125,9 +126,9 @@
     const ROWS = mobile ? Math.max(3, Math.round(fr.h / (fr.w / 5))) : 9;
     const COLS = mobile ? 5 : Math.max(1, Math.round(fr.w / (fr.h / ROWS)));
     const Z = [1, 0.75, 0.6];                         // grain: dense, medium, open
-    // the voices go by rows, in pairs from the top: pluck, keys, bass, and round again (a last row on its own
-    // joins the pair above it)
-    const VOICE = ["pluck", "keys", "bass"], VOICE_HEX = ["#e4572e", "#3fa7c9", "#6a4fa3"];
+    // the voices — drums — go by rows, in pairs from the top: hi-hat, snare, tom, kick, and round again (a last
+    // row on its own joins the pair above it)
+    const VOICE = ["hat", "snare", "tom", "kick"], VOICE_HEX = ["#3fa7c9", "#e4572e", "#e0a526", "#6a4fa3"];
     const BANDS = [];                                  // [first row, past the last]
     for (let r = 0; r < ROWS; r += 2) BANDS.push([r, Math.min(ROWS, r + 2)]);
     if (BANDS.length > 1 && BANDS[BANDS.length - 1][1] - BANDS[BANDS.length - 1][0] < 2) BANDS[BANDS.length - 2][1] = BANDS.pop()[1];
@@ -205,7 +206,7 @@
        or a cell: a connected run of cut points within one block (dense blocks, which show the pattern as it
        is, run on into each other) — sounds in the voice of the rows its middle sits in. Then, column by column, the shapes the line
        would be entering there: present in this column but not the one before. Entering and leaving is one note. */
-    const VOICE_RGB = { pluck: [228, 87, 46], keys: [63, 167, 201], bass: [106, 79, 163] };
+    const VOICE_RGB = Object.fromEntries(VOICE.map((v, i) => [v, [1, 3, 5].map(k => parseInt(VOICE_HEX[i].slice(k, k + 2), 16))]));
     let bands = null, grid = null, label = null, kinds = null, enters = null, ahead = null, lastScan = 0;
     const vSim = new Int32Array(W * H), vKey = new Int32Array(W * H);   // per point: the sim cell it shows (−1: outline), its block (−2: dense)
     function buildMap() {
@@ -266,23 +267,43 @@
       }
       if (ac.state === "suspended") ac.resume();
     }
-    const SCALE = [0, 3, 5, 7, 10];   // minor pentatonic
-    const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
-    const BASE = { pluck: 60, keys: 55, bass: 31 };
-    function play(kind, deg, vel) {
-      const t = ac.currentTime + 0.01;
-      const midi = BASE[kind] + SCALE[deg % 5] + 12 * Math.floor(deg / 5), dur = { pluck: 0.5, keys: 0.45, bass: 0.7 }[kind];
-      const o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain();
-      o.type = { pluck: "triangle", keys: "square", bass: "sawtooth" }[kind];
-      o.frequency.value = mtof(midi);
-      f.type = "lowpass"; f.frequency.value = { pluck: 4000, keys: 1600, bass: 480 }[kind];
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime((kind === "keys" ? 0.12 : 0.3) * vel, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-      o.connect(f).connect(g).connect(out); o.start(t); o.stop(t + dur + 0.05);
+    // the drums, made here (no recordings): bursts of filtered noise and pitched bodies that drop
+    const SCALE = [0, 3, 5, 7, 10];   // the toms' tuning: minor pentatonic
+    let noise = null;
+    function noiseBuf() {
+      if (!noise) { noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+      return noise;
+    }
+    function env(g, t, peak, dur) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); }
+    function hiss(t, dur, type, freq, q, peak) {           // a burst of noise through a filter
+      const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+      s.buffer = noiseBuf(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+      env(g, t, peak, dur); s.connect(f).connect(g).connect(out); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
+    }
+    function tone(t, dur, type, f0, f1, drop, peak) {      // a pitched body, falling from f0 to f1
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + drop);
+      env(g, t, peak, dur); o.connect(g).connect(out); o.start(t); o.stop(t + dur + 0.05);
+    }
+    function play(kind, deg, vel) {   // deg 0 … 7: how high the shape sits in its rows
+      const t = ac.currentTime + 0.01, d = deg / 7;
+      if (kind === "hat") hiss(t, 0.035 + 0.22 * d * d, "highpass", 7000 + 2500 * (1 - d), 0.7, 0.32 * vel);   // closed … open
+      else if (kind === "snare") {
+        if (deg <= 1) { tone(t, 0.05, "square", 1700, 900, 0.03, 0.22 * vel); hiss(t, 0.03, "bandpass", 2500, 2, 0.7 * vel); }   // a rimshot
+        else if (deg >= 6) for (const k of [0, 0.011, 0.023]) hiss(t + k, k < 0.02 ? 0.012 : 0.16, "bandpass", 1300, 1.2, 1.5 * vel);   // a clap
+        else { tone(t, 0.12, "triangle", 260 + 30 * deg, 170, 0.06, 0.3 * vel); hiss(t, 0.16 + 0.03 * d, "highpass", 1500, 0.8, 0.35 * vel); }
+      } else if (kind === "tom") {
+        const f = 85 * Math.pow(2, (SCALE[deg % 5] + 12 * Math.floor(deg / 5)) / 12);   // 85 … 227 Hz
+        tone(t, 0.32, "sine", f * 1.6, f, 0.12, 0.6 * vel); hiss(t, 0.02, "lowpass", 3000, 0.5, 0.08 * vel);
+      } else {                                                                            // the kick: a drop and a click
+        const f = 42 + 4 * deg;
+        tone(t, 0.42, "sine", f * 3.2, f, 0.1, 0.95 * vel); tone(t, 0.015, "triangle", 2400, 600, 0.01, 0.15 * vel);
+      }
     }
 
     /* ---------- playing ----------
-       A line sweeps the plate from left to right; each shape sounds once as the line passes into it, pitched by
-       its height on the plate (two octaves). The tempo follows how many shapes are still ahead: many ahead, it
+       A line sweeps the plate from left to right; each shape sounds once as the line passes into it, its drum
+       set by its rows and tuned by its height in them. The tempo follows how many shapes are still ahead: many ahead, it
        slows to give each its place; few, it hurries on. At most a few notes sound at once. */
     let playing = false, px = 0, tempoTxt = "";
     const NOTE_RATE = 10, MAX_PER_STEP = 4;   // notes a second the tempo aims for; most notes at one moment
